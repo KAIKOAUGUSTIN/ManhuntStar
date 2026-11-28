@@ -26,6 +26,7 @@ import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityPortalEnterEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
@@ -131,6 +132,14 @@ public final class WorldPlayerListener implements Listener {
         }
         Location at = event.getLocation();
         plugin.core().gameEvents().playerVibration(PaperEntities.of(p), new Vec3(at.getX(), at.getY(), at.getZ()));
+    }
+
+    /** The player is inside a portal block (on every tick they are): a trip to another world right after went through it. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPortalEnter(EntityPortalEnterEvent event) {
+        if (event.getEntity() instanceof Player p) {
+            plugin.core().gameEvents().playerInPortal(PaperEntities.of(p), Locations.pos(event.getLocation()));
+        }
     }
 
     /** Entering the Nether or the End is announced: the bots learn of it too. */

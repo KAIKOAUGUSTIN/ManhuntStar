@@ -20,20 +20,21 @@ import java.util.UUID;
  * portal there, if they went through one) and where they showed up in the other. The bots' compass points at that
  * portal, and a bot that goes through it comes out where the player did.
  *
- * <p>A trip went through a portal only if the player was alive and, on the tick before, their body touched a portal
- * block or was moving into one: dying sends them to their spawn, and a teleport by command beside a portal isn't a
- * trip through it. A Nether portal holds the player inside it for 4 s; an End portal takes them at the first touch,
- * before a tick's sample is inside it, so the blocks their body would reach in the next two ticks, moving as on
- * the last one, count too.
+ * <p>A trip went through a portal only if the game had the player inside a portal block of the world they left
+ * ({@link #touched}) at most {@link #TOUCH_TICKS} ticks before, and they weren't dead: dying sends them to their
+ * spawn, and a teleport by command, even next to a portal or walking toward one, isn't a trip through it. A Nether
+ * portal holds the player inside it for 4 s; an End portal takes them at the first touch.
  */
 public final class PlayerTravel {
 
     /** Half the width of a player's body. */
     private static final double HALF_WIDTH = 0.3;
-    /** Ticks of the player's last movement that the search for the portal looks ahead. */
-    private static final int LOOK_AHEAD_TICKS = 2;
-    /** Longest movement in a tick that counts (more is a teleport, not walking or falling into a portal). */
-    private static final double MAX_STEP = 1.5;
+    /** Ticks from the last time the player was inside a portal to their showing up in another world. */
+    static final long TOUCH_TICKS = 3;
+
+    /** The portal block a player was last inside, in one world, on {@code tick}. */
+    private record Touch(Pos portal, long tick) {
+    }
 
     /** A player left {@code from} (at {@code fromPos}, through {@code portal} or null) and showed up in {@code to} at {@code toPos}. */
     public record Departure(UUID player, GameWorld from, Vec3 fromPos, Pos portal, GameWorld to, Vec3 toPos, long tick) {
@@ -46,13 +47,16 @@ public final class PlayerTravel {
     private static final class Last {
         GameWorld world;
         Vec3 pos;
-        /** How the player moved from the tick before to this one (zero when not known). */
-        Vec3 step = Vec3.ZERO;
         boolean dead;
         long tick = Long.MIN_VALUE;
     }
 
     private final Map<UUID, Last> last = new HashMap<>();
+    /**
+     * Per player, the portal they were last inside in each world (by its id): coming out inside the portal on the
+     * other side doesn't hide the one they took.
+     */
+    private final Map<UUID, Map<UUID, Touch>> touches = new HashMap<>();
     /** Per player, the last departure from each world (by its id). */
     private final Map<UUID, Map<UUID, Departure>> departures = new HashMap<>();
 
@@ -68,7 +72,13 @@ public final class PlayerTravel {
             }
         }
         last.keySet().retainAll(online);
+        touches.keySet().retainAll(online);
         return out;
+    }
+
+    /** The game has the player inside the portal block {@code portal} of world {@code world} on tick {@code now}. */
+    public void touched(UUID player, UUID world, Pos portal, long now) {
+        touches.computeIfAbsent(player, k -> new HashMap<>()).put(world, new Touch(portal, now));
     }
 
     /** Records one player's position (and whether they're dead); a change of world from the tick before is a trip. */
@@ -76,18 +86,22 @@ public final class PlayerTravel {
         Last l = last.computeIfAbsent(player, k -> new Last());
         Departure d = null;
         if (l.world != null && l.tick == now - 1 && !l.world.id().equals(world.id())) {
-            Pos portal = l.dead ? null : findPortal(l.world, l.pos, l.step);
+            Pos portal = l.dead ? null : portalTaken(player, l.world, now);
             d = new Departure(player, l.world, l.pos, portal, world, pos, now);
             departures.computeIfAbsent(player, k -> new HashMap<>()).put(l.world.id(), d);
         }
-        boolean consecutive = l.world != null && l.tick == now - 1 && l.world.id().equals(world.id());
-        Vec3 step = consecutive ? pos.subtract(l.pos) : Vec3.ZERO;
-        l.step = step.length() <= MAX_STEP ? step : Vec3.ZERO;
         l.world = world;
         l.pos = pos;
         l.dead = dead;
         l.tick = now;
         return d;
+    }
+
+    /** The portal block of {@code from} the player was inside just before showing up elsewhere on {@code now}, or null. */
+    private Pos portalTaken(UUID player, GameWorld from, long now) {
+        Map<UUID, Touch> m = touches.get(player);
+        Touch t = m == null ? null : m.get(from.id());
+        return t != null && now - t.tick() <= TOUCH_TICKS ? t.portal() : null;
     }
 
     /** The player's last departure from this world, or null. */
@@ -118,28 +132,22 @@ public final class PlayerTravel {
     public void clear() {
         departures.clear();
         last.clear();
-    }
-
-    /** The Nether or End portal block the player at {@code at} is standing in (or falling into), or null. */
-    public static Pos findPortal(GameWorld w, Vec3 at) {
-        return findPortal(w, at, Vec3.ZERO);
+        touches.clear();
     }
 
     /**
-     * The Nether or End portal block the player at {@code at}, moving {@code step} a tick, was standing in, falling
-     * into or walking into, or null: one in the columns their body is in or reaches in the next
-     * {@link #LOOK_AHEAD_TICKS} ticks, not one next to a player standing still.
+     * The Nether or End portal block a body at {@code at} is standing in (or falling into), or null: one in the columns
+     * the body is in, not one next to it. It finds the portal a player or a bot came out of on arriving.
      */
-    public static Pos findPortal(GameWorld w, Vec3 at, Vec3 step) {
+    public static Pos findPortal(GameWorld w, Vec3 at) {
         Pos c = at.toPos();
         if (!w.isChunkLoaded(c.x() >> 4, c.z() >> 4)) {
             return null;
         }
-        Vec3 ahead = at.add(step.horizontal().scale(LOOK_AHEAD_TICKS));
-        int minX = (int) Math.floor(Math.min(at.x(), ahead.x()) - HALF_WIDTH);
-        int maxX = (int) Math.floor(Math.max(at.x(), ahead.x()) + HALF_WIDTH);
-        int minZ = (int) Math.floor(Math.min(at.z(), ahead.z()) - HALF_WIDTH);
-        int maxZ = (int) Math.floor(Math.max(at.z(), ahead.z()) + HALF_WIDTH);
+        int minX = (int) Math.floor(at.x() - HALF_WIDTH);
+        int maxX = (int) Math.floor(at.x() + HALF_WIDTH);
+        int minZ = (int) Math.floor(at.z() - HALF_WIDTH);
+        int maxZ = (int) Math.floor(at.z() + HALF_WIDTH);
         Pos best = null;
         double bestDist = Double.MAX_VALUE;
         for (int dy = -2; dy <= 2; dy++) {

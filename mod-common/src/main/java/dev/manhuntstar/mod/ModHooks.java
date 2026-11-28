@@ -295,6 +295,18 @@ public final class ModHooks {
         }
     }
 
+    /** The player is inside a portal block (Nether, End or gateway), on every tick they are. */
+    public static void playerInPortal(ServerPlayer player, BlockPos pos) {
+        ManhuntCore core = core();
+        if (core != null) {
+            try {
+                core.gameEvents().playerInPortal(ModEntities.of(player), new dev.manhuntstar.util.Pos(pos.getX(), pos.getY(), pos.getZ()));
+            } catch (Throwable t) {
+                failed("a portal", t);
+            }
+        }
+    }
+
     /** The player completed an advancement (entering the Nether or the End is what the bots care about). */
     public static void advancementDone(ServerPlayer player, String key) {
         ManhuntCore core = core();

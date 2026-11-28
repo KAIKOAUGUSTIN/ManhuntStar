@@ -24,6 +24,7 @@ class PlayerTravelTest {
         FakeWorld nether = Terrain.flat();
         overworld.set(new Pos(10, 64, 3), Terrain.NETHER_PORTAL);
         PlayerTravel travel = new PlayerTravel();
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
         assertNull(travel.record(PLAYER, overworld, new Vec3(10.4, 64, 3.6), false, 1));
         PlayerTravel.Departure d = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2);
         assertNotNull(d);
@@ -45,36 +46,63 @@ class PlayerTravelTest {
     }
 
     @Test
-    void walkingIntoAnEndPortalFindsIt() {
+    void comingOutInsideThePortalOverThereKeepsTheOneTaken() {
+        FakeWorld overworld = Terrain.flat();
+        FakeWorld nether = Terrain.flat();
+        PlayerTravel travel = new PlayerTravel();
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
+        travel.record(PLAYER, overworld, new Vec3(10.5, 64, 3.5), false, 1);
+        // the game has them inside the Nether's portal before the next sample
+        travel.touched(PLAYER, nether.id(), new Pos(1, 70, 0), 2);
+        PlayerTravel.Departure d = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2);
+        assertEquals(new Pos(10, 64, 3), d.portal());
+    }
+
+    @Test
+    void anEndPortalTakesThePlayerAtTheFirstTouch() {
         FakeWorld overworld = Terrain.flat();
         FakeWorld end = Terrain.flat();
         overworld.set(new Pos(10, 63, 0), Terrain.END_PORTAL);
         PlayerTravel travel = new PlayerTravel();
-        // it takes the player at the first touch: the last sample is still beside it, walking toward it
+        // the last sample is still beside it: the game's touch says which portal it was
         travel.record(PLAYER, overworld, new Vec3(9.1, 64, 0.5), false, 1);
         travel.record(PLAYER, overworld, new Vec3(9.4, 64, 0.5), false, 2);
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 63, 0), 2);
         PlayerTravel.Departure d = travel.record(PLAYER, end, new Vec3(100.5, 49, 0.5), false, 3);
         assertTrue(d.viaPortal());
         assertEquals(new Pos(10, 63, 0), d.portal());
     }
 
     @Test
-    void aPortalBesideThePlayerIsNotTheirWay() {
+    void aTeleportNextToAPortalOrTowardItIsNotATripThroughIt() {
         FakeWorld overworld = Terrain.flat();
         FakeWorld nether = Terrain.flat();
         overworld.set(new Pos(10, 64, 3), Terrain.NETHER_PORTAL);
         PlayerTravel travel = new PlayerTravel();
-        travel.record(PLAYER, overworld, new Vec3(11.5, 64, 3.5), false, 1);
-        PlayerTravel.Departure d = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2);
-        assertFalse(d.viaPortal(), "teleported by a command next to the portal");
+        travel.record(PLAYER, overworld, new Vec3(11.1, 64, 3.5), false, 1);
+        travel.record(PLAYER, overworld, new Vec3(10.8, 64, 3.5), false, 2);
+        PlayerTravel.Departure d = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 3);
+        assertFalse(d.viaPortal(), "teleported by a command walking into the portal, before the game had them in it");
     }
 
     @Test
-    void dyingNextToAPortalIsNoTripThroughIt() {
+    void aPortalLeftAWhileAgoIsNotTheWay() {
+        FakeWorld overworld = Terrain.flat();
+        FakeWorld nether = Terrain.flat();
+        PlayerTravel travel = new PlayerTravel();
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
+        travel.record(PLAYER, overworld, new Vec3(20.5, 64, 3.5), false, 1 + PlayerTravel.TOUCH_TICKS);
+        PlayerTravel.Departure d = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2 + PlayerTravel.TOUCH_TICKS);
+        assertFalse(d.viaPortal(), "stepped out of the portal and was teleported later");
+    }
+
+    @Test
+    void dyingInAPortalIsNoTripThroughIt() {
         FakeWorld overworld = Terrain.flat();
         FakeWorld nether = Terrain.flat();
         nether.set(new Pos(0, 40, 0), Terrain.NETHER_PORTAL);
         PlayerTravel travel = new PlayerTravel();
+        travel.touched(PLAYER, nether.id(), new Pos(0, 40, 0), 1);
         travel.record(PLAYER, nether, new Vec3(0.5, 40, 0.5), true, 1);
         PlayerTravel.Departure d = travel.record(PLAYER, overworld, new Vec3(100.5, 70, 0.5), false, 2);
         assertFalse(d.viaPortal(), "died in the portal and came back at their bed");
@@ -86,6 +114,7 @@ class PlayerTravelTest {
         FakeWorld nether = Terrain.flat();
         overworld.set(new Pos(10, 64, 3), Terrain.NETHER_PORTAL);
         PlayerTravel travel = new PlayerTravel();
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
         travel.record(PLAYER, overworld, new Vec3(10.5, 64, 3.5), false, 1);
         travel.clear();
         assertNull(travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2), "sent to the new hunt's world");

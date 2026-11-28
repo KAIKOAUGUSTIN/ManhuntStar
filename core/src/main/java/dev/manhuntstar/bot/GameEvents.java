@@ -241,6 +241,14 @@ public final class GameEvents {
     }
 
     /**
+     * The player is inside the portal block {@code portal} (Nether, End or gateway), as the game tells it on each tick
+     * they are: a trip to another world right after went through that portal.
+     */
+    public void playerInPortal(GamePlayer p, Pos portal) {
+        manager().travel().touched(p.uuid(), p.world().id(), portal, host.server().currentTick());
+    }
+
+    /**
      * The player respawned: someone out of the match becomes a spectator, and bots more than 150 blocks from where
      * their team last knew the player to be reappear nearer that after a while.
      */
