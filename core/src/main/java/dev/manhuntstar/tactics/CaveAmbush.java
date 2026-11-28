@@ -40,6 +40,8 @@ public final class CaveAmbush {
     private static final int CAVE_MAX_Y = 60;
     private static final int MAX_SCAN_NODES = 6000;
     private static final int MAX_RADIUS = 96;
+    /** Bed spots checked to be in the player's cave before the bot gives up on the bed. */
+    private static final int BED_CAVE_TESTS = 8;
     /** With no hiding spot in the cave, waits this long (10 s) before looking again, instead of every second. */
     private static final int RETRY_TICKS = 200;
     private static final int[][] DIRS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
@@ -170,6 +172,10 @@ public final class CaveAmbush {
         if (w.dimension() != Dimension.NORMAL) {
             return null;
         }
+        Pos player = target.blockPos();
+        // the bed is what ends the ambush (same test as cleanupInvalid): only a few spots are tried that far, since
+        // each one scans the cave
+        int caveTests = 0;
         Face[] faces = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
         for (int radius = 1; radius <= 5; radius++) {
             for (Face facing : faces) {
@@ -178,6 +184,12 @@ public final class CaveAmbush {
                         Pos foot = near.offset(dx, 0, dz);
                         Pos head = foot.relative(facing);
                         if (!canPlaceBed(w, foot, head) || !inRegion(cave, foot)) {
+                            continue;
+                        }
+                        if (caveTests++ >= BED_CAVE_TESTS) {
+                            return null;
+                        }
+                        if (!isSameCave(w, player, foot)) {
                             continue;
                         }
                         w.block(foot).setBed(Blocks.RED_BED, facing, BedPart.FOOT);
