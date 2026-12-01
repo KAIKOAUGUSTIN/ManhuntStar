@@ -245,12 +245,17 @@ public final class GameEvents {
      * they are: a trip to another world right after went through that portal.
      */
     public void playerInPortal(GamePlayer p, Pos portal) {
-        manager().travel().touched(p.uuid(), p.world().id(), portal, host.server().currentTick());
+        GameWorld w = p == null ? null : p.world();
+        if (w != null) {
+            manager().travel().touched(p.uuid(), w.id(), portal, host.server().currentTick());
+        }
     }
 
     /** A portal is taking the player out of world {@code from} (a command teleport never says so). */
     public void playerTookPortal(GamePlayer p, GameWorld from) {
-        manager().travel().tookPortal(p.uuid(), from.id(), host.server().currentTick());
+        if (p != null && from != null) {
+            manager().travel().tookPortal(p.uuid(), from.id(), host.server().currentTick());
+        }
     }
 
     /**
