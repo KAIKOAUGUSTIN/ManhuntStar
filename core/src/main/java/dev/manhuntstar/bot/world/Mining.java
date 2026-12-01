@@ -103,10 +103,13 @@ public final class Mining {
         ticksRemaining = 0;
     }
 
-    public void start(Pos pos) {
+    /** Starts breaking the block (and stops walking); false when the bot won't break it. */
+    public boolean start(Pos pos) {
         if (startNoStop(pos)) {
             bot.motor().stopWalk();
+            return true;
         }
+        return false;
     }
 
     public boolean startNoStop(Pos pos) {
@@ -190,11 +193,11 @@ public final class Mining {
         return origin.offset(sx, 0, sz);
     }
 
+    /** Starts on the first of these blocks it can break (a solid one it doesn't refuse, like a portal's frame). */
     private boolean tryMineFirstSolid(Pos... candidates) {
         for (Pos p : candidates) {
-            if (p != null && solid(p)) {
+            if (p != null && solid(p) && start(p)) {
                 bot.lookAtBlock(p);
-                start(p);
                 return true;
             }
         }
@@ -222,10 +225,9 @@ public final class Mining {
             Pos downPrimary = Math.abs(dx) >= Math.abs(dz) ? botPos.offset(sx, -1, 0) : botPos.offset(0, -1, sz);
             Pos downSecondary = Math.abs(dx) >= Math.abs(dz) ? botPos.offset(0, -1, sz) : botPos.offset(sx, -1, 0);
             for (Pos p : new Pos[]{toward.below(), downPrimary, downSecondary, botPos.below(), toward}) {
-                if (solid(p)) {
+                if (solid(p) && start(p)) {
                     bot.setPitchNow(90f);
                     bot.lookAtBlock(p);
-                    start(p);
                     return;
                 }
             }
@@ -270,9 +272,8 @@ public final class Mining {
         if (Math.abs(dx) > 0 && Math.abs(dz) > 0) {
             Pos[] zigzag = {botPos.offset(sx, 1, 0), botPos.offset(sx, 0, 0), botPos.offset(0, 1, sz), botPos.offset(0, 0, sz), botPos.offset(sx, 1, sz), botPos.offset(sx, 0, sz)};
             for (Pos p : zigzag) {
-                if (solid(p)) {
+                if (solid(p) && start(p)) {
                     bot.lookAtBlock(p);
-                    start(p);
                     return;
                 }
             }
@@ -280,12 +281,10 @@ public final class Mining {
             bot.motor().setSprinting(true);
         } else {
             Pos front = botPos.relative(bot.facing());
-            if (solid(front.above())) {
-                start(front.above());
+            if (solid(front.above()) && start(front.above())) {
                 return;
             }
-            if (solid(front)) {
-                start(front);
+            if (solid(front) && start(front)) {
                 return;
             }
             bot.motor().walk(bot.lookVector().normalize());
