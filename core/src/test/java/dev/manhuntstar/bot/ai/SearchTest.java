@@ -48,4 +48,18 @@ class SearchTest {
         assertEquals(Blocks.END_PORTAL, Search.portalTouching(w, new Vec3(20.5, 63.2, 0.5), 1.8), "falling into it");
         assertNull(Search.portalTouching(w, new Vec3(20.5, 63.8, 0.5), 1.8), "above it");
     }
+
+    @Test
+    void aPortalInAnUnloadedChunkIsNotRead() {
+        FakeWorld w = new FakeWorld(p -> BlockType.of("AIR")) {
+            @Override
+            public boolean isChunkLoaded(int chunkX, int chunkZ) {
+                return chunkX == 0;
+            }
+        };
+        w.set(new Pos(5, 64, 0), Blocks.NETHER_PORTAL);
+        w.set(new Pos(20, 64, 0), Blocks.NETHER_PORTAL);
+        assertEquals(Blocks.NETHER_PORTAL, Search.portalAt(w, new Vec3(5.5, 64, 0.5)));
+        assertNull(Search.portalAt(w, new Vec3(20.5, 64, 0.5)), "chunk 1 isn't loaded");
+    }
 }

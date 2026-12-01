@@ -125,9 +125,15 @@ final class Search {
         return bearing ? Kind.COMPASS : null;
     }
 
-    /** The Nether or End portal block at {@code at} (or just above or below it), or null when there's none. */
+    /**
+     * The Nether or End portal block at {@code at} (or just above or below it), or null when there's none or its
+     * chunk isn't loaded (reading it would load it on the server thread).
+     */
     static BlockType portalAt(GameWorld w, Vec3 at) {
         Pos c = at.toPos();
+        if (!w.isChunkLoaded(c.x() >> 4, c.z() >> 4)) {
+            return null;
+        }
         for (int dy = -1; dy <= 1; dy++) {
             BlockType t = w.type(c.x(), c.y() + dy, c.z());
             if (t == Blocks.NETHER_PORTAL || t == Blocks.END_PORTAL) {
