@@ -124,15 +124,35 @@ public final class Mining {
         return true;
     }
 
-    /** Next to a Nether portal block: it's the portal's frame, and breaking it puts the portal out. */
+    /**
+     * A block of a Nether portal's frame: obsidian above or below a portal block, or beside one in the portal's plane
+     * (not in front of it or behind it). Breaking it puts the portal out.
+     */
     static boolean holdsPortal(GameWorld w, Pos pos) {
+        if (w.type(pos.x(), pos.y(), pos.z()) != Blocks.OBSIDIAN) {
+            return false;
+        }
         for (Face f : Face.values()) {
             Pos n = pos.relative(f);
-            if (WorldUtil.isLoaded(w, n) && w.type(n.x(), n.y(), n.z()) == Blocks.NETHER_PORTAL) {
+            if (!isPortal(w, n)) {
+                continue;
+            }
+            if (f == Face.UP || f == Face.DOWN) {
+                return true;
+            }
+            // the portal's plane is the way its blocks line up (a portal is at least two blocks wide)
+            boolean planeX = isPortal(w, n.relative(Face.EAST)) || isPortal(w, n.relative(Face.WEST));
+            boolean planeZ = isPortal(w, n.relative(Face.NORTH)) || isPortal(w, n.relative(Face.SOUTH));
+            boolean alongX = f == Face.EAST || f == Face.WEST;
+            if (alongX ? planeX || !planeZ : planeZ || !planeX) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean isPortal(GameWorld w, Pos p) {
+        return WorldUtil.isLoaded(w, p) && w.type(p.x(), p.y(), p.z()) == Blocks.NETHER_PORTAL;
     }
 
     /** The mod's break time: hardness * 30 / speed (8 with the right tool) * 2, at least 5 ticks. */
