@@ -62,7 +62,10 @@ public final class Brain {
     private Vec3 buildGoal;
     /** The last {@link #chooseTarget} picked the player, whom nobody on the team sees. */
     private boolean pursuePlayer;
+    /** Ticks in a row inside the portal {@link #portalOf}, the last one on server tick {@link #portalTickAt}. */
     private int portalTicks;
+    private int portalTickAt = Integer.MIN_VALUE;
+    private Vec3 portalOf;
     private int digTicks;
     /** The last {@link #dumbStarMove} held at the edge of the bot's own tower or bridge, waiting for the path. */
     private boolean heldAtEdge;
@@ -744,6 +747,13 @@ public final class Brain {
         }
         boolean endPortal = inside == Blocks.END_PORTAL;
         state("in-portal");
+        // the wait counts only ticks in a row in this one portal: a visit cut short (a fight, another portal) starts over
+        int now = Platform.server().currentTick();
+        if (portalTickAt != now - 1 || !portal.equals(portalOf)) {
+            portalTicks = 0;
+        }
+        portalTickAt = now;
+        portalOf = portal;
         if (!endPortal && ++portalTicks < PerceptionTuning.NETHER_PORTAL_TICKS) {
             return true;
         }
