@@ -120,6 +120,22 @@ class PlayerTravelTest {
     }
 
     @Test
+    void aMissedTripForgetsTheOldPortalOfThatWorld() {
+        FakeWorld overworld = Terrain.flat();
+        FakeWorld nether = Terrain.flat();
+        PlayerTravel travel = new PlayerTravel();
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
+        travel.tookPortal(PLAYER, overworld.id(), 1);
+        travel.record(PLAYER, overworld, new Vec3(10.5, 64, 3.5), false, 1);
+        travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2);
+        travel.record(PLAYER, overworld, new Vec3(50.5, 64, 0.5), false, 3);
+        assertNotNull(travel.departureFrom(PLAYER, overworld.id()));
+        // left the overworld again without the samples seeing it (out of the server, back in the Nether)
+        travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 10);
+        assertNull(travel.departureFrom(PLAYER, overworld.id()), "the old portal isn't how they left this time");
+    }
+
+    @Test
     void aPortalLeftAWhileAgoIsNotTheWay() {
         FakeWorld overworld = Terrain.flat();
         FakeWorld nether = Terrain.flat();

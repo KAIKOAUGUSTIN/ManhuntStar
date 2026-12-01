@@ -101,6 +101,12 @@ public final class PlayerTravel {
                 Pos portal = l.dead ? null : portalTaken(player, l.world, now);
                 d = new Departure(player, l.world, l.pos, portal, world, pos, now);
                 departures.computeIfAbsent(player, k -> new HashMap<>()).put(l.world.id(), d);
+            } else {
+                // a trip the samples missed (left and joined again elsewhere): how they left that world isn't known
+                Map<UUID, Departure> m = departures.get(player);
+                if (m != null) {
+                    m.remove(l.world.id());
+                }
             }
             // this departure used up what said how the player left that world: a later one needs its own
             forgetEvidence(player, l.world.id());
