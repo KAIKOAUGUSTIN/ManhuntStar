@@ -62,10 +62,12 @@ public final class Brain {
     private Vec3 buildGoal;
     /** The last {@link #chooseTarget} picked the player, whom nobody on the team sees. */
     private boolean pursuePlayer;
-    /** Ticks in a row inside the portal {@link #portalOf}, the last one on server tick {@link #portalTickAt}. */
-    private int portalTicks;
-    private int portalTickAt = Integer.MIN_VALUE;
+    /**
+     * The portal the bot is visiting and the server tick it went in: one visit lasts while the bot stays inside a
+     * portal, checked on every tick, whatever the AI is doing; null between visits.
+     */
     private Vec3 portalOf;
+    private int portalSince;
     private int digTicks;
     /** The last {@link #dumbStarMove} held at the edge of the bot's own tower or bridge, waiting for the path. */
     private boolean heldAtEdge;
@@ -273,6 +275,7 @@ public final class Brain {
     // ------------------------------------------------------------------ tick
 
     public void tick() {
+        endPortalVisitOutside();
         endBuildWithoutTarget();
         bot.combat().tickTridentPickup();
         bot.combat().tickLavaCleanup();
@@ -303,6 +306,14 @@ public final class Brain {
             return;
         }
         runAI();
+    }
+
+    /** Out of the portal it was visiting (it walked out, was knocked out, fought its way out): that visit is over. */
+    private void endPortalVisitOutside() {
+        GameWorld w = bot.world();
+        if (portalOf != null && (w == null || Search.portalTouching(w, bot.pos(), bot.height()) == null)) {
+            portalOf = null;
+        }
     }
 
     private void tickLavaPearl() {
@@ -586,7 +597,7 @@ public final class Brain {
             bot.combat().stopBlock();
         }
         if (goal.kind() != Search.Kind.PORTAL && goal.kind() != Search.Kind.WAY_BACK) {
-            portalTicks = 0;
+            portalOf = null;
         }
         if (goal.kind() != Search.Kind.DIG) {
             digTicks = 0;
@@ -726,12 +737,12 @@ public final class Brain {
         GameWorld w = bot.world();
         BlockType portalBlock = atPortal && w != null ? Search.portalAt(w, portal) : null;
         if (portalBlock == null) {
-            portalTicks = 0;
+            portalOf = null;
             return false;
         }
         BlockType inside = Search.portalTouching(w, p, bot.height());
         if (inside == null && Math.abs(portal.y() - p.y()) > 1.0) {
-            portalTicks = 0;
+            portalOf = null;
             return false;
         }
         bot.motor().setSprinting(false);
@@ -742,22 +753,21 @@ public final class Brain {
             bot.motor().stopWalk();
         }
         if (inside == null) {
-            portalTicks = 0;
+            portalOf = null;
             return true;
         }
         boolean endPortal = inside == Blocks.END_PORTAL;
         state("in-portal");
-        // the wait counts only ticks in a row in this one portal: a visit cut short (a fight, another portal) starts over
+        // the wait is the time of one visit to this portal: one cut short (out of it, or another portal) starts over
         int now = Platform.server().currentTick();
-        if (portalTickAt != now - 1 || !portal.equals(portalOf)) {
-            portalTicks = 0;
+        if (!portal.equals(portalOf)) {
+            portalOf = portal;
+            portalSince = now;
         }
-        portalTickAt = now;
-        portalOf = portal;
-        if (!endPortal && ++portalTicks < PerceptionTuning.NETHER_PORTAL_TICKS) {
+        if (!endPortal && now - portalSince < PerceptionTuning.NETHER_PORTAL_TICKS) {
             return true;
         }
-        portalTicks = 0;
+        portalOf = null;
         search.reset();
         bot.manager().sendThroughPortal(bot, goal.destWorld(), goal.destPos(), portal);
         return true;
