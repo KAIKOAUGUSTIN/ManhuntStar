@@ -141,13 +141,18 @@ public final class PlayerTravel {
      */
     public static Pos findPortal(GameWorld w, Vec3 at) {
         Pos c = at.toPos();
-        if (!w.isChunkLoaded(c.x() >> 4, c.z() >> 4)) {
-            return null;
-        }
         int minX = (int) Math.floor(at.x() - HALF_WIDTH);
         int maxX = (int) Math.floor(at.x() + HALF_WIDTH);
         int minZ = (int) Math.floor(at.z() - HALF_WIDTH);
         int maxZ = (int) Math.floor(at.z() + HALF_WIDTH);
+        // the body can span a chunk border: reading a block of an unloaded chunk would load it on the server thread
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (!w.isChunkLoaded(x >> 4, z >> 4)) {
+                    return null;
+                }
+            }
+        }
         Pos best = null;
         double bestDist = Double.MAX_VALUE;
         for (int dy = -2; dy <= 2; dy++) {

@@ -121,6 +121,19 @@ class PlayerTravelTest {
     }
 
     @Test
+    void theLookupReadsNoUnloadedChunk() {
+        FakeWorld world = new FakeWorld(p -> p.y() <= 63 ? Terrain.STONE : Terrain.AIR) {
+            @Override
+            public boolean isChunkLoaded(int chunkX, int chunkZ) {
+                return chunkX == 0;
+            }
+        };
+        world.set(new Pos(15, 64, 0), Terrain.NETHER_PORTAL);
+        assertEquals(new Pos(15, 64, 0), PlayerTravel.findPortal(world, new Vec3(15.5, 64, 0.5)));
+        assertNull(PlayerTravel.findPortal(world, new Vec3(15.8, 64, 0.5)), "the body reaches into chunk 1, not loaded");
+    }
+
+    @Test
     void aGapInTheTicksIsNoTrip() {
         FakeWorld overworld = Terrain.flat();
         FakeWorld nether = Terrain.flat();
