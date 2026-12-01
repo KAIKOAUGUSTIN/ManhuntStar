@@ -53,6 +53,11 @@ final class Search {
         }
     }
 
+    /** Half the width of a body (a player's or a bot's). */
+    private static final double BODY_HALF_WIDTH = 0.3;
+    /** How high an End portal block reaches inside its block. */
+    private static final double END_PORTAL_HEIGHT = 0.75;
+
     private final Bot bot;
     private Vec3 compassPoint;
     private Vec3 compassPointBearing;
@@ -127,6 +132,34 @@ final class Search {
             BlockType t = w.type(c.x(), c.y() + dy, c.z());
             if (t == Blocks.NETHER_PORTAL || t == Blocks.END_PORTAL) {
                 return t;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The Nether or End portal block a body {@code height} tall standing at {@code feet} is inside, or null: what the
+     * game takes through a portal (standing on its roof isn't being in it). An End portal is only the lower 3/4 of
+     * its block.
+     */
+    static BlockType portalTouching(GameWorld w, Vec3 feet, double height) {
+        int minX = (int) Math.floor(feet.x() - BODY_HALF_WIDTH);
+        int maxX = (int) Math.floor(feet.x() + BODY_HALF_WIDTH);
+        int minZ = (int) Math.floor(feet.z() - BODY_HALF_WIDTH);
+        int maxZ = (int) Math.floor(feet.z() + BODY_HALF_WIDTH);
+        int minY = (int) Math.floor(feet.y());
+        int maxY = (int) Math.floor(feet.y() + height - 1.0E-3);
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (!w.isChunkLoaded(x >> 4, z >> 4)) {
+                    continue;
+                }
+                for (int y = minY; y <= maxY; y++) {
+                    BlockType t = w.type(x, y, z);
+                    if (t == Blocks.NETHER_PORTAL || (t == Blocks.END_PORTAL && feet.y() < y + END_PORTAL_HEIGHT)) {
+                        return t;
+                    }
+                }
             }
         }
         return null;

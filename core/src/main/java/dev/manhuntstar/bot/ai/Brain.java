@@ -711,7 +711,8 @@ public final class Brain {
     /**
      * At the portal: a Nether portal takes the bot after it stands in it for 4 s, like a player; an End portal
      * right away. It comes out where the player (or itself, going back) came out. A portal broken in the meantime
-     * takes it nowhere: the search picks another way on the next tick.
+     * takes it nowhere: the search picks another way on the next tick. Only being inside the portal counts: next to
+     * it at its height the bot steps in, and above or below it (on its roof) the path takes it there.
      *
      * @return true while it took control of the bot
      */
@@ -725,6 +726,11 @@ public final class Brain {
             portalTicks = 0;
             return false;
         }
+        BlockType inside = Search.portalTouching(w, p, bot.height());
+        if (inside == null && Math.abs(portal.y() - p.y()) > 1.0) {
+            portalTicks = 0;
+            return false;
+        }
         bot.motor().setSprinting(false);
         Vec3 toCenter = portal.subtract(p).horizontal();
         if (toCenter.lengthSqr() > 0.04) {
@@ -732,7 +738,11 @@ public final class Brain {
         } else {
             bot.motor().stopWalk();
         }
-        boolean endPortal = portalBlock == Blocks.END_PORTAL;
+        if (inside == null) {
+            portalTicks = 0;
+            return true;
+        }
+        boolean endPortal = inside == Blocks.END_PORTAL;
         state("in-portal");
         if (!endPortal && ++portalTicks < PerceptionTuning.NETHER_PORTAL_TICKS) {
             return true;
