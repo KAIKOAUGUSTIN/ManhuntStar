@@ -5,8 +5,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.manhuntstar.mod.EntityExt;
 import dev.manhuntstar.mod.ModEntities;
 import dev.manhuntstar.mod.ModHooks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.portal.TeleportTransition;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -91,6 +94,14 @@ public abstract class EntityMixin implements EntityExt {
     private void manhuntstar$teleported(TeleportTransition transition, CallbackInfoReturnable<Entity> cir) {
         if (cir.getReturnValue() != null) {
             ModHooks.teleported(cir.getReturnValue());
+        }
+    }
+
+    /** The entity is inside a portal block (Bukkit's EntityPortalEnterEvent): for a player, the portal a trip right after took. */
+    @Inject(method = "setAsInsidePortal", at = @At("HEAD"))
+    private void manhuntstar$insidePortal(Portal portal, BlockPos pos, CallbackInfo ci) {
+        if ((Object) this instanceof ServerPlayer player) {
+            ModHooks.playerInPortal(player, pos);
         }
     }
 
