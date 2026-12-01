@@ -55,7 +55,8 @@ public final class Mining {
         }
         bot.lookAtBlock(miningPos);
         equipBestTool(b);
-        if (b.type() == Blocks.BEDROCK || b.type().hardness() < 0) {
+        // a portal lit while the bot was breaking this block makes it a frame: it stops (ordinary obsidian goes on)
+        if (b.type() == Blocks.BEDROCK || b.type().hardness() < 0 || holdsPortal(w, miningPos)) {
             clear(true);
             return;
         }
