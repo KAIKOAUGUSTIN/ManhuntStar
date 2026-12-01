@@ -40,7 +40,7 @@ public final class CaveAmbush {
     private static final int CAVE_MAX_Y = 60;
     private static final int MAX_SCAN_NODES = 6000;
     private static final int MAX_RADIUS = 96;
-    /** Bed spots checked to be in the player's cave before the bot gives up on the bed. */
+    /** Bed feet checked to be in the player's cave before the ambush gives up on the bed. */
     private static final int BED_CAVE_TESTS = 8;
     /** With no hiding spot in the cave, waits this long (10 s) before looking again, instead of every second. */
     private static final int RETRY_TICKS = 200;
@@ -127,16 +127,28 @@ public final class CaveAmbush {
         if (ambush == null || !isSameCave(w, target.blockPos(), ambush)) {
             return false;
         }
+        // in the overworld the ambush is the bed: without a spot for it in the player's cave, it doesn't start
+        // (the bot isn't moved, and it is tried again later)
+        BedSpot spot = null;
+        if (w.dimension() == Dimension.NORMAL) {
+            spot = findBedSpot(w, target.blockPos(), ambush, cave);
+            if (spot == null) {
+                return false;
+            }
+        }
         int restorePhase = chosen.progression().phase();
         Place dest = new Place(w, ambush.x() + 0.5, ambush.y() + 0.1, ambush.z() + 0.5, target.yaw(), target.pitch());
         manager.teleportBot(chosen, dest);
         chosen.setTargetPlayer(target.uuid());
-        AmbushBed bed = tryPlaceBed(chosen, w, target, ambush, restorePhase, cave);
-        if (bed != null) {
-            beds.put(chosen.id(), bed);
+        if (spot != null) {
+            beds.put(chosen.id(), placeBed(chosen, w, target, spot, restorePhase));
             botTargets.put(chosen.id(), target.uuid());
         }
         return true;
+    }
+
+    /** Where the ambush bed goes: its foot, its head and the way it faces. */
+    private record BedSpot(Pos foot, Pos head, Face facing) {
     }
 
     /** A spot of the cave 50–130 blocks from {@code around} that the player doesn't see (their real eyes, only for that). */
@@ -168,14 +180,13 @@ public final class CaveAmbush {
         return null;
     }
 
-    private AmbushBed tryPlaceBed(Bot bot, GameWorld w, GamePlayer target, Pos near, int restorePhase, Set<Long> cave) {
-        if (w.dimension() != Dimension.NORMAL) {
-            return null;
-        }
-        Pos player = target.blockPos();
-        // the bed is what ends the ambush (same test as cleanupInvalid): only a few spots are tried that far, since
-        // each one scans the cave
-        int caveTests = 0;
+    /**
+     * A spot for the bed near {@code near}, in the cave of the player at {@code player} (the test that ends the
+     * ambush, as cleanupInvalid does), or null. Each foot is tested once, whatever way the bed faces, and at most
+     * {@link #BED_CAVE_TESTS} feet, since each test scans the cave.
+     */
+    private static BedSpot findBedSpot(GameWorld w, Pos player, Pos near, Set<Long> cave) {
+        Map<Long, Boolean> sameCave = new HashMap<>();
         Face[] faces = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
         for (int radius = 1; radius <= 5; radius++) {
             for (Face facing : faces) {
@@ -186,24 +197,32 @@ public final class CaveAmbush {
                         if (!canPlaceBed(w, foot, head) || !inRegion(cave, foot)) {
                             continue;
                         }
-                        if (caveTests++ >= BED_CAVE_TESTS) {
-                            return null;
+                        Boolean same = sameCave.get(foot.asLong());
+                        if (same == null) {
+                            if (sameCave.size() >= BED_CAVE_TESTS) {
+                                return null;
+                            }
+                            same = isSameCave(w, player, foot);
+                            sameCave.put(foot.asLong(), same);
                         }
-                        if (!isSameCave(w, player, foot)) {
-                            continue;
+                        if (same) {
+                            return new BedSpot(foot, head, facing);
                         }
-                        w.block(foot).setBed(Blocks.RED_BED, facing, BedPart.FOOT);
-                        w.block(head).setBed(Blocks.RED_BED, facing, BedPart.HEAD);
-                        manager.plugin().pathService().invalidate(w, foot);
-                        manager.plugin().pathService().invalidate(w, head);
-                        bot.lookAt(Vec3.center(foot));
-                        bot.swing();
-                        return new AmbushBed(bot.id(), target.uuid(), w.id(), foot, head, restorePhase);
                     }
                 }
             }
         }
         return null;
+    }
+
+    private AmbushBed placeBed(Bot bot, GameWorld w, GamePlayer target, BedSpot spot, int restorePhase) {
+        w.block(spot.foot()).setBed(Blocks.RED_BED, spot.facing(), BedPart.FOOT);
+        w.block(spot.head()).setBed(Blocks.RED_BED, spot.facing(), BedPart.HEAD);
+        manager.plugin().pathService().invalidate(w, spot.foot());
+        manager.plugin().pathService().invalidate(w, spot.head());
+        bot.lookAt(Vec3.center(spot.foot()));
+        bot.swing();
+        return new AmbushBed(bot.id(), target.uuid(), w.id(), spot.foot(), spot.head(), restorePhase);
     }
 
     private static boolean canPlaceBed(GameWorld w, Pos foot, Pos head) {
