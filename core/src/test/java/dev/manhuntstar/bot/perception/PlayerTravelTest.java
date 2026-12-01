@@ -102,6 +102,24 @@ class PlayerTravelTest {
     }
 
     @Test
+    void aPortalTripLendsNothingToTheNextDepartureFromThatWorld() {
+        FakeWorld overworld = Terrain.flat();
+        FakeWorld nether = Terrain.flat();
+        PlayerTravel travel = new PlayerTravel();
+        // through the portal to the Nether...
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
+        travel.tookPortal(PLAYER, overworld.id(), 1);
+        travel.record(PLAYER, overworld, new Vec3(10.5, 64, 3.5), false, 1);
+        assertTrue(travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2).viaPortal());
+        // ...back by a command, into the portal, and out by a command again, all within the transfer window
+        travel.record(PLAYER, overworld, new Vec3(10.5, 64, 3.5), false, 3);
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 4);
+        travel.record(PLAYER, overworld, new Vec3(10.5, 64, 3.5), false, 4);
+        PlayerTravel.Departure d = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 5);
+        assertFalse(d.viaPortal(), "the first trip's transfer isn't this one's");
+    }
+
+    @Test
     void aPortalLeftAWhileAgoIsNotTheWay() {
         FakeWorld overworld = Terrain.flat();
         FakeWorld nether = Terrain.flat();

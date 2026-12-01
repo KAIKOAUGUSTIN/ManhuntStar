@@ -96,10 +96,14 @@ public final class PlayerTravel {
     Departure record(UUID player, GameWorld world, Vec3 pos, boolean dead, long now) {
         Last l = last.computeIfAbsent(player, k -> new Last());
         Departure d = null;
-        if (l.world != null && l.tick == now - 1 && !l.world.id().equals(world.id())) {
-            Pos portal = l.dead ? null : portalTaken(player, l.world, now);
-            d = new Departure(player, l.world, l.pos, portal, world, pos, now);
-            departures.computeIfAbsent(player, k -> new HashMap<>()).put(l.world.id(), d);
+        if (l.world != null && !l.world.id().equals(world.id())) {
+            if (l.tick == now - 1) {
+                Pos portal = l.dead ? null : portalTaken(player, l.world, now);
+                d = new Departure(player, l.world, l.pos, portal, world, pos, now);
+                departures.computeIfAbsent(player, k -> new HashMap<>()).put(l.world.id(), d);
+            }
+            // this departure used up what said how the player left that world: a later one needs its own
+            forgetEvidence(player, l.world.id());
         }
         l.world = world;
         l.pos = pos;
@@ -118,6 +122,17 @@ public final class PlayerTravel {
         Map<UUID, Touch> m = touches.get(player);
         Touch t = m == null ? null : m.get(from.id());
         return t != null && now - t.tick() <= TOUCH_TICKS ? t.portal() : null;
+    }
+
+    private void forgetEvidence(UUID player, UUID world) {
+        Map<UUID, Long> left = transfers.get(player);
+        if (left != null) {
+            left.remove(world);
+        }
+        Map<UUID, Touch> m = touches.get(player);
+        if (m != null) {
+            m.remove(world);
+        }
     }
 
     /** The player's last departure from this world, or null. */
