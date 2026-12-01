@@ -75,6 +75,8 @@ public final class PerceptionTuning {
 
     /** How close a bot sees that the compass points at a portal (the player went through it). */
     public static final double PORTAL_DISCOVERY = 12.0;
+    /** How close a bot notices that portal without seeing it (edge-on, behind its frame). */
+    public static final double PORTAL_NOTICE = 3.5;
     /** A player stands 4 s inside a Nether portal before it takes them; the bot does the same. */
     public static final int NETHER_PORTAL_TICKS = 80;
 

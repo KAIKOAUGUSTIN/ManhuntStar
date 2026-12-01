@@ -6,6 +6,7 @@ import static dev.manhuntstar.bot.perception.PerceptionTuning.FLIP_FORGET_DISTAN
 import static dev.manhuntstar.bot.perception.PerceptionTuning.LOOK_INTERVAL_TICKS;
 import static dev.manhuntstar.bot.perception.PerceptionTuning.MEMORY_TICKS;
 import static dev.manhuntstar.bot.perception.PerceptionTuning.PORTAL_DISCOVERY;
+import static dev.manhuntstar.bot.perception.PerceptionTuning.PORTAL_NOTICE;
 import static dev.manhuntstar.bot.perception.PerceptionTuning.TOWER_INTERVAL_TICKS;
 import static dev.manhuntstar.bot.perception.PerceptionTuning.VISIBLE_TICKS;
 
@@ -171,14 +172,19 @@ public final class Perception {
         }
     }
 
-    /** The target is in another world: near the portal the compass points at, the bot sees it and the team learns where they went. */
+    /**
+     * The target is in another world: near the portal the compass points at, the bot sees it (or, right next to it,
+     * notices it) and the team learns where they went.
+     */
     private void findPortal(GameWorld w, GamePlayer target, long now) {
         PlayerTravel.Departure d = manager().travel().departureFrom(target.uuid(), w.id());
         if (d == null || !d.viaPortal() || knowsDeparture(target, d)) {
             return;
         }
         Vec3 portal = Vec3.center(d.portal());
-        if (bot.eyePos().distanceTo(portal) <= PORTAL_DISCOVERY && WorldUtil.clearLine(w, bot.eyePos(), portal)) {
+        double dist = bot.eyePos().distanceTo(portal);
+        // right next to it the bot notices it even edge-on, behind its frame (its glow, its sound); farther it has to see it
+        if (dist <= PORTAL_NOTICE || (dist <= PORTAL_DISCOVERY && WorldUtil.clearLine(w, bot.eyePos(), portal))) {
             manager().intel().discover(bot.groupName(), target.uuid(), d.tick());
         }
     }

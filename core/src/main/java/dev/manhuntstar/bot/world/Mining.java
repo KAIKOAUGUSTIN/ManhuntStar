@@ -10,6 +10,7 @@ import dev.manhuntstar.platform.GameItem;
 import dev.manhuntstar.platform.GamePlayer;
 import dev.manhuntstar.platform.GameWorld;
 import dev.manhuntstar.platform.SoundCategory;
+import dev.manhuntstar.util.Face;
 import dev.manhuntstar.util.Pos;
 import dev.manhuntstar.util.Vec3;
 import dev.manhuntstar.util.WorldUtil;
@@ -114,13 +115,24 @@ public final class Mining {
             return false;
         }
         GameBlock b = w.block(pos);
-        if (b.type().is(BlockTrait.AIR) || b.type() == Blocks.BEDROCK || b.type().hardness() < 0) {
+        if (b.type().is(BlockTrait.AIR) || b.type() == Blocks.BEDROCK || b.type().hardness() < 0 || holdsPortal(w, pos)) {
             return false;
         }
         miningPos = pos;
         totalTicks = breakTimeTicks(b);
         ticksRemaining = totalTicks;
         return true;
+    }
+
+    /** Next to a Nether portal block: it's the portal's frame, and breaking it puts the portal out. */
+    static boolean holdsPortal(GameWorld w, Pos pos) {
+        for (Face f : Face.values()) {
+            Pos n = pos.relative(f);
+            if (WorldUtil.isLoaded(w, n) && w.type(n.x(), n.y(), n.z()) == Blocks.NETHER_PORTAL) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The mod's break time: hardness * 30 / speed (8 with the right tool) * 2, at least 5 ticks. */
