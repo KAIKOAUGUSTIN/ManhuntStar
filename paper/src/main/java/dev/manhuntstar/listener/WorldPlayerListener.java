@@ -13,6 +13,7 @@ import org.bukkit.GameEvent;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -33,6 +34,7 @@ import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.server.ServerCommandEvent;
 import org.bukkit.event.world.GenericGameEvent;
@@ -139,6 +141,15 @@ public final class WorldPlayerListener implements Listener {
     public void onPortalEnter(EntityPortalEnterEvent event) {
         if (event.getEntity() instanceof Player p) {
             plugin.core().gameEvents().playerInPortal(PaperEntities.of(p), Locations.pos(event.getLocation()));
+        }
+    }
+
+    /** A portal takes the player to another world (a command teleport doesn't fire it): what made the trip. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPortal(PlayerPortalEvent event) {
+        World from = event.getFrom().getWorld();
+        if (from != null) {
+            plugin.core().gameEvents().playerTookPortal(PaperEntities.of(event.getPlayer()), PaperWorld.of(from));
         }
     }
 

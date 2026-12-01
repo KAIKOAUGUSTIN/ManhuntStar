@@ -20,10 +20,11 @@ import java.util.UUID;
  * portal there, if they went through one) and where they showed up in the other. The bots' compass points at that
  * portal, and a bot that goes through it comes out where the player did.
  *
- * <p>A trip went through a portal only if the game had the player inside a portal block of the world they left
- * ({@link #touched}) at most {@link #TOUCH_TICKS} ticks before, and they weren't dead: dying sends them to their
- * spawn, and a teleport by command, even next to a portal or walking toward one, isn't a trip through it. A Nether
- * portal holds the player inside it for 4 s; an End portal takes them at the first touch.
+ * <p>A trip went through a portal only if the game said a portal took the player out of that world
+ * ({@link #tookPortal}) and had them inside a portal block of it ({@link #touched}, which says which one) just
+ * before, and they weren't dead: dying sends them to their spawn, and a teleport by command, even from inside a
+ * portal, isn't a trip through it. A Nether portal holds the player inside it for 4 s; an End portal takes them at
+ * the first touch.
  */
 public final class PlayerTravel {
 
@@ -31,6 +32,8 @@ public final class PlayerTravel {
     private static final double HALF_WIDTH = 0.3;
     /** Ticks from the last time the player was inside a portal to their showing up in another world. */
     static final long TOUCH_TICKS = 3;
+    /** Ticks from the game's word that a portal took the player to their showing up in another world. */
+    static final long TRANSFER_TICKS = 20;
 
     /** The portal block a player was last inside, in one world, on {@code tick}. */
     private record Touch(Pos portal, long tick) {
@@ -57,6 +60,8 @@ public final class PlayerTravel {
      * other side doesn't hide the one they took.
      */
     private final Map<UUID, Map<UUID, Touch>> touches = new HashMap<>();
+    /** Per player, the last tick a portal took them out of each world (by its id). */
+    private final Map<UUID, Map<UUID, Long>> transfers = new HashMap<>();
     /** Per player, the last departure from each world (by its id). */
     private final Map<UUID, Map<UUID, Departure>> departures = new HashMap<>();
 
@@ -73,12 +78,18 @@ public final class PlayerTravel {
         }
         last.keySet().retainAll(online);
         touches.keySet().retainAll(online);
+        transfers.keySet().retainAll(online);
         return out;
     }
 
     /** The game has the player inside the portal block {@code portal} of world {@code world} on tick {@code now}. */
     public void touched(UUID player, UUID world, Pos portal, long now) {
         touches.computeIfAbsent(player, k -> new HashMap<>()).put(world, new Touch(portal, now));
+    }
+
+    /** The game says a portal is taking the player out of world {@code from} on tick {@code now} (not a command). */
+    public void tookPortal(UUID player, UUID from, long now) {
+        transfers.computeIfAbsent(player, k -> new HashMap<>()).put(from, now);
     }
 
     /** Records one player's position (and whether they're dead); a change of world from the tick before is a trip. */
@@ -99,6 +110,11 @@ public final class PlayerTravel {
 
     /** The portal block of {@code from} the player was inside just before showing up elsewhere on {@code now}, or null. */
     private Pos portalTaken(UUID player, GameWorld from, long now) {
+        Map<UUID, Long> left = transfers.get(player);
+        Long transfer = left == null ? null : left.get(from.id());
+        if (transfer == null || now - transfer > TRANSFER_TICKS) {
+            return null;
+        }
         Map<UUID, Touch> m = touches.get(player);
         Touch t = m == null ? null : m.get(from.id());
         return t != null && now - t.tick() <= TOUCH_TICKS ? t.portal() : null;
@@ -133,6 +149,7 @@ public final class PlayerTravel {
         departures.clear();
         last.clear();
         touches.clear();
+        transfers.clear();
     }
 
     /**

@@ -25,6 +25,7 @@ class PlayerTravelTest {
         overworld.set(new Pos(10, 64, 3), Terrain.NETHER_PORTAL);
         PlayerTravel travel = new PlayerTravel();
         travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
+        travel.tookPortal(PLAYER, overworld.id(), 1);
         assertNull(travel.record(PLAYER, overworld, new Vec3(10.4, 64, 3.6), false, 1));
         PlayerTravel.Departure d = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2);
         assertNotNull(d);
@@ -51,6 +52,7 @@ class PlayerTravelTest {
         FakeWorld nether = Terrain.flat();
         PlayerTravel travel = new PlayerTravel();
         travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
+        travel.tookPortal(PLAYER, overworld.id(), 1);
         travel.record(PLAYER, overworld, new Vec3(10.5, 64, 3.5), false, 1);
         // the game has them inside the Nether's portal before the next sample
         travel.touched(PLAYER, nether.id(), new Pos(1, 70, 0), 2);
@@ -68,6 +70,7 @@ class PlayerTravelTest {
         travel.record(PLAYER, overworld, new Vec3(9.1, 64, 0.5), false, 1);
         travel.record(PLAYER, overworld, new Vec3(9.4, 64, 0.5), false, 2);
         travel.touched(PLAYER, overworld.id(), new Pos(10, 63, 0), 2);
+        travel.tookPortal(PLAYER, overworld.id(), 2);
         PlayerTravel.Departure d = travel.record(PLAYER, end, new Vec3(100.5, 49, 0.5), false, 3);
         assertTrue(d.viaPortal());
         assertEquals(new Pos(10, 63, 0), d.portal());
@@ -83,6 +86,19 @@ class PlayerTravelTest {
         travel.record(PLAYER, overworld, new Vec3(10.8, 64, 3.5), false, 2);
         PlayerTravel.Departure d = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 3);
         assertFalse(d.viaPortal(), "teleported by a command walking into the portal, before the game had them in it");
+    }
+
+    @Test
+    void aCommandFromInsideAPortalIsNotATripThroughIt() {
+        FakeWorld overworld = Terrain.flat();
+        FakeWorld nether = Terrain.flat();
+        overworld.set(new Pos(10, 64, 3), Terrain.NETHER_PORTAL);
+        PlayerTravel travel = new PlayerTravel();
+        // inside the portal, but a command takes them before the portal does: the game never says the portal took them
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
+        travel.record(PLAYER, overworld, new Vec3(10.5, 64, 3.5), false, 1);
+        PlayerTravel.Departure d = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2);
+        assertFalse(d.viaPortal(), "teleported by a command from inside the portal");
     }
 
     @Test

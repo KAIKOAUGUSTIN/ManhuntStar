@@ -307,6 +307,18 @@ public final class ModHooks {
         }
     }
 
+    /** A portal is taking the player out of {@code from} (a teleport while the game handles the portal). */
+    public static void playerTookPortal(ServerPlayer player, Level from) {
+        ManhuntCore core = core();
+        if (core != null) {
+            try {
+                core.gameEvents().playerTookPortal(ModEntities.of(player), ModWorld.of(from));
+            } catch (Throwable t) {
+                failed("a portal", t);
+            }
+        }
+    }
+
     /** The player completed an advancement (entering the Nether or the End is what the bots care about). */
     public static void advancementDone(ServerPlayer player, String key) {
         ManhuntCore core = core();

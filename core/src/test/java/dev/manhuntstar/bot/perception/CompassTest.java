@@ -31,6 +31,7 @@ class CompassTest {
         overworld.set(new Pos(30, 64, 0), Terrain.NETHER_PORTAL);
         PlayerTravel travel = new PlayerTravel();
         travel.touched(PLAYER, overworld.id(), new Pos(30, 64, 0), 10);
+        travel.tookPortal(PLAYER, overworld.id(), 10);
         travel.record(PLAYER, overworld, new Vec3(30.5, 64, 0.5), false, 10);
         travel.record(PLAYER, nether, new Vec3(4.5, 70, 0.5), false, 11);
 

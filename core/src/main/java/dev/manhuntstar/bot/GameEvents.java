@@ -248,6 +248,11 @@ public final class GameEvents {
         manager().travel().touched(p.uuid(), p.world().id(), portal, host.server().currentTick());
     }
 
+    /** A portal is taking the player out of world {@code from} (a command teleport never says so). */
+    public void playerTookPortal(GamePlayer p, GameWorld from) {
+        manager().travel().tookPortal(p.uuid(), from.id(), host.server().currentTick());
+    }
+
     /**
      * The player respawned: someone out of the match becomes a spectator, and bots more than 150 blocks from where
      * their team last knew the player to be reappear nearer that after a while.
