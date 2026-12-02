@@ -153,12 +153,15 @@ public final class ModTypes {
         if (s.is(BlockTags.MINEABLE_WITH_HOE)) {
             out.add(BlockTrait.MINEABLE_HOE);
         }
+        if (s.is(BlockTags.OCCLUDES_VIBRATION_SIGNALS)) {
+            out.add(BlockTrait.OCCLUDES_VIBRATIONS);
+        }
         return out.toArray(BlockTrait[]::new);
     }
 
     private static ItemTrait[] traits(Item i) {
         List<ItemTrait> out = new ArrayList<>();
-        var holder = i.builtInRegistryHolder();
+        var holder = BuiltInRegistries.ITEM.wrapAsHolder(i);
         if (holder.is(ItemTags.SWORDS)) {
             out.add(ItemTrait.SWORD);
         }
@@ -231,10 +234,11 @@ public final class ModTypes {
                 add(out, sample, ArmorStand.class, EntityTrait.ARMOR_STAND);
             }
         }
-        if (type.builtInRegistryHolder().is(EntityTypeTags.SENSITIVE_TO_SMITE)) {
+        var holder = BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type);
+        if (holder.is(EntityTypeTags.SENSITIVE_TO_SMITE)) {
             out.add(EntityTrait.SENSITIVE_TO_SMITE);
         }
-        if (type.builtInRegistryHolder().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)) {
+        if (holder.is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)) {
             out.add(EntityTrait.SENSITIVE_TO_BANE);
         }
         return out.toArray(EntityTrait[]::new);

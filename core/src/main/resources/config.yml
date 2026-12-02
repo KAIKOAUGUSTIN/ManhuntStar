@@ -32,10 +32,11 @@ general:
   # logged to the console and shown to admins (manhuntstar.admin) when they join. [updatecheck]
   update-check: true
 
-# FastStats (https://faststats.dev), on Paper and on the mods' dedicated servers (singleplayer sends
-# nothing). Both are read when the server starts. When bStats was off for every plugin
-# (plugins/bStats/config.yml), both start off. To turn FastStats off for every plugin and mod at once,
-# use faststats/config.properties (in plugins/ on Paper, config/ on the mods).
+# FastStats (https://faststats.dev), on Paper, on the mods' dedicated servers and on the client with the
+# mods (singleplayer and LAN); on by default. Both are read when the server starts (on the mods, when the
+# game or the server starts). When bStats was off for every plugin (plugins/bStats/config.yml), both start
+# off. To turn FastStats off for every plugin and mod at once, use faststats/config.properties (in plugins/
+# on Paper, config/ on the mods); on a client also Options, Telemetry Data, FastStats.
 faststats:
   # Anonymous statistics: server count, versions, number of bots, language and default difficulty.
   # [statistics]
@@ -118,7 +119,7 @@ mobility:
   boats: true
   # Elytra to reach far targets. [allowelytra]
   elytra: false
-  # Bots very far from the target reappear hidden near it. [allowredistribution]
+  # Bots very far from where their team last saw or heard the target reappear hidden near that spot. [allowredistribution]
   redistribute: true
   # Distance (blocks) from which a bot gets redistributed. [redistdistance]
   redistribute-distance: 200
@@ -156,9 +157,10 @@ tactics:
   # Bow burst when the bot goes too long without hitting the player. It draws the bow as much as it needs and
   # only shoots if the arrow reaches the player (height difference counts). [bowpressure]
   bow-pressure: true
-  # The bot farthest from each player (200+ blocks) vanishes and respawns closer. [silentdeaths]
+  # The bot farthest from where its team last knew each player to be (200+ blocks) vanishes and respawns closer. [silentdeaths]
   silent-deaths: true
-  # Bots arrive in another dimension through a portal the player can see. [portalentrance]
+  # Bots with no portal to follow the player to another dimension (the player died or was teleported) come out of
+  # a portal near where the player arrived. [portalentrance]
   portal-entrance: true
 
 manhunt:

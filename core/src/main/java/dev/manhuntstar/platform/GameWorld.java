@@ -111,8 +111,17 @@ public interface GameWorld {
     /** A firework rocket shot at an angle (as from a crossbow), with the effects and flight of {@code rocket}. */
     GameProjectile spawnFirework(Vec3 at, GameItem rocket, GameLiving shooter, Vec3 velocity);
 
-    /** Keeps a chunk loaded and ticking until {@link #removeChunkTicket}. */
+    /**
+     * Keeps a chunk loaded and ticking until {@link #removeChunkTicket}. On Paper a chunk that isn't loaded yet is
+     * loaded right away, on the server thread: for one that may not be, {@link #loadChunkAsync} first.
+     */
     void addChunkTicket(int chunkX, int chunkZ);
+
+    /**
+     * Starts loading a chunk (generating it if needed) without making the server thread wait for it:
+     * {@link #isChunkLoaded} says when it is there. Nothing keeps it loaded after that; a ticket does.
+     */
+    void loadChunkAsync(int chunkX, int chunkZ);
 
     void removeChunkTicket(int chunkX, int chunkZ);
 

@@ -272,7 +272,6 @@ public final class PaperWorld implements GameWorld {
             m.setProfile(PaperBotBody.profile(spec.profile()));
             m.customName(spec.name());
             m.setCustomNameVisible(spec.nameVisible());
-            m.setRemoveWhenFarAway(false);
             m.setCanPickupItems(false);
             m.setImmovable(false);
             AttributeInstance hp = m.getAttribute(Attribute.MAX_HEALTH);
@@ -320,6 +319,11 @@ public final class PaperWorld implements GameWorld {
     @Override
     public void removeChunkTicket(int chunkX, int chunkZ) {
         world.removePluginChunkTicket(chunkX, chunkZ, PaperServer.plugin());
+    }
+
+    @Override
+    public void loadChunkAsync(int chunkX, int chunkZ) {
+        world.getChunkAtAsync(chunkX, chunkZ);
     }
 
     @Override
