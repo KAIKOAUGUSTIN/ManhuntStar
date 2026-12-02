@@ -64,6 +64,11 @@ public final class PlayerTravel {
     private final Map<UUID, Map<UUID, Long>> transfers = new HashMap<>();
     /** Per player, the last departure from each world (by its id). */
     private final Map<UUID, Map<UUID, Departure>> departures = new HashMap<>();
+    /**
+     * Per player, the trip that brought them into the world they're in now, while the samples have followed them since:
+     * none after they showed up somewhere the samples didn't see them go to (or joined the server again).
+     */
+    private final Map<UUID, Departure> arrivals = new HashMap<>();
 
     /** Records where every online player is on this tick; returns the trips between worlds that happened on it. */
     public List<Departure> tick(Collection<? extends GamePlayer> players, long now) {
@@ -95,18 +100,25 @@ public final class PlayerTravel {
     /** Records one player's position (and whether they're dead); a change of world from the tick before is a trip. */
     Departure record(UUID player, GameWorld world, Vec3 pos, boolean dead, long now) {
         Last l = last.computeIfAbsent(player, k -> new Last());
+        if (l.world == null) {
+            // the player's first sample (they joined the server again): how they got where they are isn't known
+            arrivals.remove(player);
+        }
         Departure d = null;
         if (l.world != null && !l.world.id().equals(world.id())) {
             if (l.tick == now - 1) {
                 Pos portal = l.dead ? null : portalTaken(player, l.world, now);
                 d = new Departure(player, l.world, l.pos, portal, world, pos, now);
                 departures.computeIfAbsent(player, k -> new HashMap<>()).put(l.world.id(), d);
+                arrivals.put(player, d);
             } else {
                 // a trip the samples missed (left and joined again elsewhere): how they left that world isn't known
                 Map<UUID, Departure> m = departures.get(player);
                 if (m != null) {
                     m.remove(l.world.id());
                 }
+                // nor how they got to this one: an older arrival here was an earlier visit
+                arrivals.remove(player);
             }
             // this departure used up what said how the player left that world: a later one needs its own
             forgetEvidence(player, l.world.id());
@@ -147,19 +159,13 @@ public final class PlayerTravel {
         return m == null ? null : m.get(world);
     }
 
-    /** The player's last arrival in this world (from any other), or null. */
+    /**
+     * The trip that brought the player into this world on their visit there now, or null: they aren't there, or they
+     * showed up there in a way the samples didn't see (an arrival from an earlier visit isn't where they came in).
+     */
     public Departure arrivalIn(UUID player, UUID world) {
-        Map<UUID, Departure> m = departures.get(player);
-        if (m == null) {
-            return null;
-        }
-        Departure best = null;
-        for (Departure d : m.values()) {
-            if (d.to().id().equals(world) && (best == null || d.tick() > best.tick())) {
-                best = d;
-            }
-        }
-        return best;
+        Departure d = arrivals.get(player);
+        return d != null && d.to().id().equals(world) ? d : null;
     }
 
     /**
@@ -168,6 +174,7 @@ public final class PlayerTravel {
      */
     public void clear() {
         departures.clear();
+        arrivals.clear();
         last.clear();
         touches.clear();
         transfers.clear();

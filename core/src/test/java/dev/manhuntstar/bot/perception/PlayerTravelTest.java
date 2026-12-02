@@ -136,6 +136,22 @@ class PlayerTravelTest {
     }
 
     @Test
+    void anArrivalFromAnEarlierVisitIsNotWhereTheyCameIn() {
+        FakeWorld overworld = Terrain.flat();
+        FakeWorld nether = Terrain.flat();
+        FakeWorld end = Terrain.flat();
+        PlayerTravel travel = new PlayerTravel();
+        travel.record(PLAYER, overworld, new Vec3(10.5, 64, 3.5), false, 1);
+        PlayerTravel.Departure in = travel.record(PLAYER, nether, new Vec3(1.5, 70, 0.5), false, 2);
+        assertEquals(in, travel.arrivalIn(PLAYER, nether.id()));
+        travel.record(PLAYER, end, new Vec3(100.5, 49, 0.5), false, 3);
+        assertNull(travel.arrivalIn(PLAYER, nether.id()), "they left the Nether since");
+        // back in the Nether without the samples seeing how (out of the server, joined again there)
+        travel.record(PLAYER, nether, new Vec3(80.5, 70, 0.5), false, 10);
+        assertNull(travel.arrivalIn(PLAYER, nether.id()), "the first visit's arrival isn't where they came in this time");
+    }
+
+    @Test
     void aPortalLeftAWhileAgoIsNotTheWay() {
         FakeWorld overworld = Terrain.flat();
         FakeWorld nether = Terrain.flat();
