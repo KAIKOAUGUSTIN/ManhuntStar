@@ -13,12 +13,15 @@ import dev.manhuntstar.platform.Place;
 import dev.manhuntstar.platform.Platform;
 import dev.manhuntstar.platform.SoundCategory;
 import dev.manhuntstar.platform.Sounds;
+import dev.manhuntstar.util.ChunkTickets;
 import dev.manhuntstar.util.Face;
 import dev.manhuntstar.util.Pos;
 import dev.manhuntstar.util.Vec3;
 import dev.manhuntstar.util.WorldUtil;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -31,6 +34,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class PortalEntrance {
 
     private static final int[][] FRAME = {{-1, -1}, {0, -1}, {1, -1}, {2, -1}, {-1, 0}, {-1, 1}, {-1, 2}, {2, 0}, {2, 1}, {2, 2}, {-1, 3}, {0, 3}, {1, 3}, {2, 3}};
+    /** How long the entrance waits for the place where the player arrived to load before the bots ask again. */
+    private static final int LOAD_WAIT_TICKS = 200;
 
     private final BotManager manager;
     private final UUID playerId;
@@ -44,6 +49,10 @@ public final class PortalEntrance {
     private int nextDelay;
     private int index;
     private boolean finished;
+    /** The chunks around where the player arrived that the entrance keeps loaded until the bots are over there. */
+    private final Set<Long> tickets = new HashSet<>();
+    private GameWorld ticketWorld;
+    private int loadWait;
 
     public PortalEntrance(BotManager manager, GamePlayer player, Vec3 anchor, List<Bot> bots) {
         this.manager = manager;
@@ -83,6 +92,14 @@ public final class PortalEntrance {
             return;
         }
         if (!portalSpawned) {
+            // that place may have unloaded since, with the player gone far from it: the entrance loads it, as a bot
+            // standing there would, and reads nothing there until it is loaded
+            if (!holdArea(player.world())) {
+                if (++loadWait > LOAD_WAIT_TICKS) {
+                    abort();
+                }
+                return;
+            }
             portalSpawned = true;
             if (manager.plugin().settings().portalEntrance.on()) {
                 spawnPortal(player.world());
@@ -91,7 +108,7 @@ public final class PortalEntrance {
             return;
         }
         if (index >= bots.size()) {
-            finished = true;
+            finish();
             return;
         }
         if (nextDelay > 0) {
@@ -101,7 +118,7 @@ public final class PortalEntrance {
         arrive(bots.get(index++), player);
         nextDelay = 6 + ThreadLocalRandom.current().nextInt(27);
         if (index >= bots.size()) {
-            finished = true;
+            finish();
         }
     }
 
@@ -114,7 +131,37 @@ public final class PortalEntrance {
         for (Bot b : bots) {
             b.brain().setTeleporting(false);
         }
+        finish();
+    }
+
+    private void finish() {
         finished = true;
+        // the bots that came over hold their own chunks from now on
+        ChunkTickets chunkTickets = manager.plugin().chunkTickets();
+        for (long k : tickets) {
+            chunkTickets.release(ticketWorld, k);
+        }
+        tickets.clear();
+    }
+
+    /** Keeps the 3x3 chunks around where the player arrived loaded until the entrance ends; true once they all are. */
+    private boolean holdArea(GameWorld w) {
+        Pos c = anchor.toPos();
+        ChunkTickets chunkTickets = manager.plugin().chunkTickets();
+        ticketWorld = w;
+        boolean loaded = true;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int cx = (c.x() >> 4) + dx;
+                int cz = (c.z() >> 4) + dz;
+                long k = ChunkTickets.key(cx, cz);
+                if (tickets.add(k)) {
+                    chunkTickets.acquire(w, k);
+                }
+                loaded &= w.isChunkLoaded(cx, cz);
+            }
+        }
+        return loaded;
     }
 
     private void arrive(Bot bot, GamePlayer player) {
@@ -201,7 +248,8 @@ public final class PortalEntrance {
                 double angle = Math.toRadians(i * 30);
                 int tx = (int) (pp.x() + Math.cos(angle) * dist);
                 int tz = (int) (pp.z() + Math.sin(angle) * dist);
-                if (!w.isChunkLoaded(tx >> 4, tz >> 4)) {
+                // the whole portal, with its floor, goes where the chunks are loaded
+                if (!loadedAround(w, new Pos(tx, 0, tz), 2)) {
                     continue;
                 }
                 Pos candidate = null;
