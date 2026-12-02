@@ -1488,7 +1488,9 @@ public final class Brain {
             sneakyWindowTimer = 600;
             sneakyChance = r.nextBoolean();
         }
-        if (!know.knowsPosition()) {
+        // only a clue gone stale (no name, steps or particles for a while): nobody coming to sneak from, and the
+        // search goes to the clue instead of waiting here for it to move
+        if (!know.knowsPosition() || know.state() == Knowledge.State.LAST) {
             lastTargetPos = null;
             if (sneakyMode) {
                 sneakyMode = false;
