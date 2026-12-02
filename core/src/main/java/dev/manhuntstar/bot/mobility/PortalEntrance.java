@@ -123,6 +123,11 @@ public final class PortalEntrance {
         }
         GameWorld w = player.world();
         Pos spot = portalPos != null ? exitSpot(w, portalPos) : hiddenSpot(w, anchor.toPos());
+        if (spot == null) {
+            // nowhere safe to come out near where the player arrived: the bot stays, and asks again for a way over
+            bot.brain().setTeleporting(false);
+            return;
+        }
         Place dest = new Place(w, spot.x() + 0.5, spot.y() + 0.1, spot.z() + 0.5, ThreadLocalRandom.current().nextFloat() * 360f, 0f);
         manager.teleportBot(bot, dest);
         bot.brain().setTeleporting(false);
@@ -247,7 +252,10 @@ public final class PortalEntrance {
         return base.offset(0, 0, 1);
     }
 
-    /** A safe spot out of the player's sight, 15–40 blocks away (entrance without a portal). */
+    /**
+     * A safe spot out of the player's sight, 15–40 blocks away (entrance without a portal); without one, where the
+     * player arrived if it's safe to stand there, or null.
+     */
     private static Pos hiddenSpot(GameWorld w, Pos center) {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (int i = 0; i < 30; i++) {
@@ -270,7 +278,8 @@ public final class PortalEntrance {
                 }
             }
         }
-        return center;
+        // the spot may be blocked by now, or in a chunk that isn't loaded (reading it would load it)
+        return WorldUtil.isLoaded(w, center) && isSafeSpot(w, center) ? center : null;
     }
 
     static boolean isSafeSpot(GameWorld w, Pos c) {
