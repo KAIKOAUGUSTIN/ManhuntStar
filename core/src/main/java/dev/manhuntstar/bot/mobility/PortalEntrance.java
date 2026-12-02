@@ -124,7 +124,8 @@ public final class PortalEntrance {
         GameWorld w = player.world();
         Pos spot = portalPos != null ? exitSpot(w, portalPos) : hiddenSpot(w, anchor.toPos());
         if (spot == null) {
-            // nowhere safe to come out near where the player arrived: the bot stays, and asks again for a way over
+            // nowhere safe to come out (by the portal, or near where the player arrived): the bot stays, and asks again
+            // for a way over
             bot.brain().setTeleporting(false);
             return;
         }
@@ -232,7 +233,11 @@ public final class PortalEntrance {
         return end ? new Pos((int) pp.x() + 5, (int) pp.y(), (int) pp.z() + 5) : null;
     }
 
-    private static Pos exitSpot(GameWorld w, Pos base) {
+    /**
+     * A safe spot beside the portal to come out on, or null: all blocked, or in chunks that unloaded since the portal
+     * appeared (reading them would load them).
+     */
+    static Pos exitSpot(GameWorld w, Pos base) {
         Pos[] preferred = {base.offset(0, 0, 1), base.offset(1, 0, 1), base.offset(0, 0, -1), base.offset(1, 0, -1), base.offset(-2, 0, 0), base.offset(3, 0, 0)};
         for (Pos c : preferred) {
             if (isSafeSpot(w, c)) {
@@ -249,7 +254,7 @@ public final class PortalEntrance {
                 }
             }
         }
-        return base.offset(0, 0, 1);
+        return null;
     }
 
     /**

@@ -1,6 +1,8 @@
 package dev.manhuntstar.bot.mobility;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.manhuntstar.platform.BlockTrait;
@@ -39,5 +41,18 @@ class PortalEntranceTest {
         };
         assertTrue(PortalEntrance.isSafeSpot(w, new Pos(8, 64, 8)));
         assertFalse(PortalEntrance.isSafeSpot(w, new Pos(15, 64, 8)), "its side is in chunk 1, 0, not loaded");
+    }
+
+    @Test
+    void aPortalWithNoSafeSpotBesideItGivesNoExit() {
+        assertEquals(new Pos(8, 64, 9), PortalEntrance.exitSpot(new FakeWorld(p -> p.y() <= 63 ? STONE : AIR), new Pos(8, 64, 8)));
+        assertNull(PortalEntrance.exitSpot(new FakeWorld(p -> STONE), new Pos(8, 64, 8)), "walled in: no room anywhere beside it");
+        FakeWorld unloaded = new FakeWorld(p -> p.y() <= 63 ? STONE : AIR) {
+            @Override
+            public boolean isChunkLoaded(int chunkX, int chunkZ) {
+                return false;
+            }
+        };
+        assertNull(PortalEntrance.exitSpot(unloaded, new Pos(8, 64, 8)), "the chunks around the portal unloaded since");
     }
 }
