@@ -51,6 +51,8 @@ public final class PortalEntrance {
     private boolean finished;
     /** The chunks around where the player arrived that the entrance keeps loaded until the bots are over there. */
     private final Set<Long> tickets = new HashSet<>();
+    /** Those chunks it asked to load in the background (once each). */
+    private final Set<Long> loading = new HashSet<>();
     private GameWorld ticketWorld;
     private int loadWait;
 
@@ -146,22 +148,37 @@ public final class PortalEntrance {
 
     /** Keeps the 3x3 chunks around where the player arrived loaded until the entrance ends; true once they all are. */
     private boolean holdArea(GameWorld w) {
-        Pos c = anchor.toPos();
-        ChunkTickets chunkTickets = manager.plugin().chunkTickets();
         ticketWorld = w;
-        boolean loaded = true;
+        return holdArea(w, anchor.toPos(), manager.plugin().chunkTickets(), tickets, loading);
+    }
+
+    /**
+     * Holds each of the 3x3 chunks around {@code c} with a ticket ({@code held}) once it is loaded; one that isn't is
+     * first loaded in the background ({@code loading}): on Paper the ticket would load it on the server thread. True
+     * once they are all held.
+     */
+    static boolean holdArea(GameWorld w, Pos c, ChunkTickets chunkTickets, Set<Long> held, Set<Long> loading) {
+        boolean all = true;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 int cx = (c.x() >> 4) + dx;
                 int cz = (c.z() >> 4) + dz;
                 long k = ChunkTickets.key(cx, cz);
-                if (tickets.add(k)) {
-                    chunkTickets.acquire(w, k);
+                if (held.contains(k)) {
+                    continue;
                 }
-                loaded &= w.isChunkLoaded(cx, cz);
+                if (w.isChunkLoaded(cx, cz)) {
+                    held.add(k);
+                    chunkTickets.acquire(w, k);
+                } else {
+                    all = false;
+                    if (loading.add(k)) {
+                        w.loadChunkAsync(cx, cz);
+                    }
+                }
             }
         }
-        return loaded;
+        return all;
     }
 
     private void arrive(Bot bot, GamePlayer player) {

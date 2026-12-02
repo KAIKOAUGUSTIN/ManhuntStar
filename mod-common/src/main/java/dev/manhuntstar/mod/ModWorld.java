@@ -86,6 +86,8 @@ public final class ModWorld implements GameWorld {
     private static final TicketType TICKET = new TicketType(0L, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE);
     /** Radius 2 around the chunk gives it level 31: loaded with entities ticking, as Bukkit's plugin tickets. */
     private static final int TICKET_RADIUS = 2;
+    /** Loads a chunk in the background and lets it go after 5 s: {@link #TICKET} is what keeps one loaded. */
+    private static final TicketType LOAD_TICKET = new TicketType(100L, TicketType.FLAG_LOADING);
 
     private final ServerLevel level;
     private final UUID id;
@@ -429,6 +431,12 @@ public final class ModWorld implements GameWorld {
         if (tickets.remove(ChunkPos.pack(chunkX, chunkZ))) {
             level.getChunkSource().removeTicketWithRadius(TICKET, new ChunkPos(chunkX, chunkZ), TICKET_RADIUS);
         }
+    }
+
+    @Override
+    public void loadChunkAsync(int chunkX, int chunkZ) {
+        // radius 0: level 33, the chunk loaded (not ticking), which is what isChunkLoaded looks for
+        level.getChunkSource().addTicketWithRadius(LOAD_TICKET, new ChunkPos(chunkX, chunkZ), 0);
     }
 
     @Override

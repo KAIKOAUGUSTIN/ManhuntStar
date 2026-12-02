@@ -9,7 +9,10 @@ import dev.manhuntstar.platform.BlockTrait;
 import dev.manhuntstar.platform.BlockType;
 import dev.manhuntstar.platform.FakeWorld;
 import dev.manhuntstar.platform.GameBlock;
+import dev.manhuntstar.util.ChunkTickets;
 import dev.manhuntstar.util.Pos;
+import java.util.HashSet;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Where the bots come out when they arrive in the target's world. */
@@ -41,6 +44,35 @@ class PortalEntranceTest {
         };
         assertTrue(PortalEntrance.isSafeSpot(w, new Pos(8, 64, 8)));
         assertFalse(PortalEntrance.isSafeSpot(w, new Pos(15, 64, 8)), "its side is in chunk 1, 0, not loaded");
+    }
+
+    @Test
+    void theEntranceTicketsOnlyLoadedChunksAndLoadsTheOthersInTheBackground() {
+        Set<String> loaded = new HashSet<>(Set.of("0,0"));
+        FakeWorld w = new FakeWorld(p -> AIR) {
+            @Override
+            public boolean isChunkLoaded(int chunkX, int chunkZ) {
+                return loaded.contains(chunkX + "," + chunkZ);
+            }
+        };
+        ChunkTickets chunkTickets = new ChunkTickets();
+        Set<Long> held = new HashSet<>();
+        Set<Long> loading = new HashSet<>();
+        Pos arrived = new Pos(8, 64, 8);
+        assertFalse(PortalEntrance.holdArea(w, arrived, chunkTickets, held, loading));
+        // on Paper a ticket on a chunk that isn't loaded would load it on the server thread
+        assertEquals(Set.of("0,0"), w.chunkTickets, "only the loaded chunk gets a ticket");
+        assertEquals(8, w.chunkLoads.size(), "the other eight load in the background");
+        w.chunkLoads.clear();
+        assertFalse(PortalEntrance.holdArea(w, arrived, chunkTickets, held, loading));
+        assertTrue(w.chunkLoads.isEmpty(), "asked once each");
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                loaded.add(x + "," + z);
+            }
+        }
+        assertTrue(PortalEntrance.holdArea(w, arrived, chunkTickets, held, loading));
+        assertEquals(9, w.chunkTickets.size(), "all nine held once loaded");
     }
 
     @Test
