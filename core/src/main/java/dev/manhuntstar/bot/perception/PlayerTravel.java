@@ -81,7 +81,8 @@ public final class PlayerTravel {
                 out.add(d);
             }
         }
-        last.keySet().retainAll(online);
+        // the last sample of a player out of the server stays: joining again in another world is a trip the samples
+        // missed, which forgets their old departure from the world they were in
         touches.keySet().retainAll(online);
         transfers.keySet().retainAll(online);
         return out;

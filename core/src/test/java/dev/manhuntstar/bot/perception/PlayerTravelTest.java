@@ -8,8 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.manhuntstar.platform.Dimension;
 import dev.manhuntstar.platform.FakeWorld;
+import dev.manhuntstar.platform.GamePlayer;
+import dev.manhuntstar.platform.GameWorld;
 import dev.manhuntstar.util.Pos;
 import dev.manhuntstar.util.Vec3;
+import java.lang.reflect.Proxy;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -206,6 +210,54 @@ class PlayerTravelTest {
         PlayerTravel travel = new PlayerTravel();
         travel.record(PLAYER, overworld, new Vec3(0.5, 64, 0.5), false, 1);
         assertNull(travel.record(PLAYER, nether, new Vec3(0.5, 64, 0.5), false, 5), "left and joined again elsewhere");
+    }
+
+    @Test
+    void joiningAgainInAnotherWorldForgetsThePortalOfTheWorldTheyLeft() {
+        FakeWorld overworld = Terrain.flat();
+        FakeWorld nether = Terrain.flat();
+        PlayerTravel travel = new PlayerTravel();
+        // through the Nether's portal to the overworld, and back through the overworld's
+        travel.touched(PLAYER, nether.id(), new Pos(1, 70, 0), 1);
+        travel.tookPortal(PLAYER, nether.id(), 1);
+        travel.tick(List.of(online(nether, new Vec3(1.5, 70, 0.5))), 1);
+        travel.tick(List.of(online(overworld, new Vec3(10.5, 64, 3.5))), 2);
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 3);
+        travel.tookPortal(PLAYER, overworld.id(), 3);
+        travel.tick(List.of(online(overworld, new Vec3(10.5, 64, 3.5))), 3);
+        travel.tick(List.of(online(nether, new Vec3(1.5, 70, 0.5))), 4);
+        assertNotNull(travel.departureFrom(PLAYER, nether.id()));
+        // out of the server in the Nether, and in again in the overworld
+        travel.tick(List.of(), 5);
+        travel.tick(List.of(online(overworld, new Vec3(50.5, 64, 0.5))), 20);
+        assertNull(travel.departureFrom(PLAYER, nether.id()), "they didn't leave the Nether through its portal this time");
+        assertNotNull(travel.departureFrom(PLAYER, overworld.id()), "how they left the overworld before still stands");
+    }
+
+    @Test
+    void joiningAgainInTheSameWorldKeepsTheWayTheyCame() {
+        FakeWorld overworld = Terrain.flat();
+        FakeWorld nether = Terrain.flat();
+        PlayerTravel travel = new PlayerTravel();
+        travel.touched(PLAYER, overworld.id(), new Pos(10, 64, 3), 1);
+        travel.tookPortal(PLAYER, overworld.id(), 1);
+        travel.tick(List.of(online(overworld, new Vec3(10.5, 64, 3.5))), 1);
+        travel.tick(List.of(online(nether, new Vec3(1.5, 70, 0.5))), 2);
+        travel.tick(List.of(), 3);
+        travel.tick(List.of(online(nether, new Vec3(1.5, 70, 0.5))), 20);
+        assertTrue(travel.departureFrom(PLAYER, overworld.id()).viaPortal(), "the bots in the overworld still follow them");
+    }
+
+    /** The player online in {@code world} at {@code pos}, alive. */
+    private static GamePlayer online(GameWorld world, Vec3 pos) {
+        return (GamePlayer) Proxy.newProxyInstance(GamePlayer.class.getClassLoader(), new Class<?>[] {GamePlayer.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "uuid" -> PLAYER;
+                    case "world" -> world;
+                    case "position" -> pos;
+                    case "isDead" -> false;
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
     }
 
     @Test
