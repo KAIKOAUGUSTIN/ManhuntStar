@@ -137,6 +137,12 @@ public final class PortalEntrance {
         if (portalPos == null) {
             portalPos = anchor.toPos().relative(Face.fromYaw(ThreadLocalRandom.current().nextFloat() * 360f), 15);
         }
+        // reading or placing a block of an unloaded chunk would load it (or generate it) on the server thread: with
+        // the spot's chunks unloaded no portal appears, and the bots arrive hidden as without the portal entrance
+        if (!loadedAround(w, portalPos, 2)) {
+            portalPos = null;
+            return;
+        }
         if (end) {
             if (!WorldUtil.blocksMotion(w, portalPos.below())) {
                 for (int x = -1; x <= 1; x++) {
@@ -268,7 +274,8 @@ public final class PortalEntrance {
     }
 
     static boolean isSafeSpot(GameWorld w, Pos c) {
-        if (!WorldUtil.isSafeStand(w, c)) {
+        // the blocks around it too: the spot can be at a chunk border
+        if (!loadedAround(w, c, 1) || !WorldUtil.isSafeStand(w, c)) {
             return false;
         }
         BlockType feet = w.block(c).type();
@@ -278,5 +285,17 @@ public final class PortalEntrance {
         }
         int open = WorldUtil.countOpenSides(w, c);
         return w.dimension() == Dimension.NETHER ? open >= 2 : open >= 1;
+    }
+
+    /** Every chunk within {@code r} blocks (on X and Z) of {@code c} is loaded. */
+    private static boolean loadedAround(GameWorld w, Pos c, int r) {
+        for (int cx = (c.x() - r) >> 4; cx <= (c.x() + r) >> 4; cx++) {
+            for (int cz = (c.z() - r) >> 4; cz <= (c.z() + r) >> 4; cz++) {
+                if (!w.isChunkLoaded(cx, cz)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }
