@@ -330,6 +330,11 @@ public final class Bot {
         return here == null ? null : waysBack.get(here.id());
     }
 
+    /** A new hunt: the portals the bot came out of in the last one are no way to follow the target in this one. */
+    public void forgetWaysBack() {
+        waysBack.clear();
+    }
+
     public IdleBehavior idle() {
         return idle;
     }

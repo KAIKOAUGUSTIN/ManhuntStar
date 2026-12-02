@@ -238,6 +238,7 @@ public final class BotManager {
         noise.clear();
         for (Bot b : bots.values()) {
             b.perception().reset();
+            b.forgetWaysBack();
         }
     }
 
