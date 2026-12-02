@@ -398,6 +398,8 @@ public final class Brain {
             }
             if (handleSneakyPlay(know)) {
                 state("sneaky");
+                // not searching for the target: a dig toward them starts again at its spot, with its whole minute
+                digTicks = 0;
                 return;
             }
             if (!escaping && know.knowsPosition() && bot.distanceTo(know.pos()) > 75.0 && pearlCooldown <= 0 && PearlAbility.canUsePearl(bot)) {
@@ -409,12 +411,15 @@ public final class Brain {
         Bot enemyBot = updateEnemyBot();
         GameLiving enemyBotEntity = enemyBot == null ? null : enemyBot.entity();
         GameLiving active = chooseTarget(playerTarget, know, mobTarget, enemyBotEntity);
+        if (active == null && pursuePlayer) {
+            // the player is the target, but nobody on the team sees them: the compass, the clues, the call
+            pursueUnseen(playerTarget, know, escaping);
+            return;
+        }
+        // not searching for the target (the team sees them, or the bot fights something else): a dig toward them
+        // starts again at its spot, with its whole minute
+        digTicks = 0;
         if (active == null) {
-            if (pursuePlayer) {
-                // the player is the target, but nobody on the team sees them: the compass, the clues, the call
-                pursueUnseen(playerTarget, know, escaping);
-                return;
-            }
             horse.handle(null, null);
             state("no-target");
             // without this the bot stood still holding the crossbow "loading" until it found another target
@@ -568,6 +573,10 @@ public final class Brain {
      */
     private void pursueUnseen(GamePlayer target, Knowledge know, boolean escaping) {
         Search.Goal goal = search.choose(target, know);
+        if (goal == null || escaping || goal.kind() != Search.Kind.DIG) {
+            // not digging on this tick (nowhere to go, fleeing, another goal): a later dig starts again at its spot
+            digTicks = 0;
+        }
         boolean elsewhere = !target.world().equals(bot.world());
         if (goal == null) {
             bot.motor().stopWalk();
@@ -598,9 +607,6 @@ public final class Brain {
         }
         if (goal.kind() != Search.Kind.PORTAL && goal.kind() != Search.Kind.WAY_BACK) {
             portalOf = null;
-        }
-        if (goal.kind() != Search.Kind.DIG) {
-            digTicks = 0;
         }
         switch (goal.kind()) {
             case PORTAL, WAY_BACK -> {
