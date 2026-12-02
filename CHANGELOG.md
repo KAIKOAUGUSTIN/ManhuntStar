@@ -2,6 +2,37 @@
 
 Generated automatically on every merge into main.
 
+## 2.2.0 - 2026-12-02
+
+### New
+
+- Anonymous statistics and error reports on FastStats also from the mods on your client (singleplayer and LAN), on by default; Options → Telemetry Data → FastStats turns them off (636adb7)
+- The bots no longer know where the player is: their compass shows only the direction, and the position comes from what they and their team see (692db31)
+- The bots hear what a sculk sensor would pick up from a player (steps, landing, blocks broken or placed...), farther when the player sprints and never a sneaking player's steps (22d6c3f)
+- Entering the Nether or the End for the first time tells the bots where the player went, as the advancement does, even with the advancement messages off (ea0a7f4)
+- CONTRIBUTING.md, ACCESSIBILITY.md and a pull request template (545ee0b)
+
+### Changed
+
+- The README explains ManhuntStar in plain words, without option names or code names; building it, the API and sending changes are in CONTRIBUTING.md (126fa56)
+- Respawning near the target, bringing far bots back, silent deaths and the cave ambush go by where the bots' team last saw or heard the player, never by where the player really is (dd33df0)
+- Add Contributor Covenant Code of Conduct (81fa655)
+
+### Fixed
+
+- The language goes to FastStats as plugin_language, since language is one of FastStats' own fields and can't be a data source (3f1f65f)
+- Nothing is sent on FastStats' first run on a server or computer, also when another plugin or mod set FastStats up first (f3baaf4)
+
+### Updated
+
+- Bump gradle-wrapper from 9.9.1 to 9.9.2 (64bd303)
+- Bump io.papermc.paper:paper-api (c464957)
+- FastStats 0.33.0, with its new context builders on Paper, Fabric and NeoForge (2b92ab2)
+
+**Paper:** 26.2-26.3 · **Fabric and NeoForge:** 26.2, 26.3 · **Java:** 25
+
+**Full changelog since 2.1.1:** https://github.com/KAIKOAUGUSTIN/ManhuntStar/compare/v2.1.1...v2.2.0
+
 ## 2.1.1 - 2026-11-25
 
 ### New
