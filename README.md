@@ -138,7 +138,7 @@ Coming from version 1.5 or older? Your old settings are converted on the first s
 - 🚣 **Boats**: when crossing a lake is faster than walking around it, the bots place a boat and row across.
 - 🧭 **No idle bots**: bots far from every player keep moving and chasing.
 - 🎭 **They look like players**: they show up in the player list (Tab) with skin and ping, count as online players, and get "joined/left the game" and the usual death messages.
-- 🎨 **Skins**: from any Minecraft account, from a `.png` you put in `plugins/ManhuntStar/skins/`, or the default robot skin.
+- 🎨 **Skins**: from any Minecraft account, from a `.png` you put in `plugins/ManhuntStar/skins/` (`config/manhuntstar/skins/` on the mods), or the default robot skin.
 - 💾 **Saved**: bots, groups and gear come back after a restart.
 - ⚡ **Light on the server**: in testing, 40 bots fighting each other used only a small part of what the server can handle (about 3 ms of the 50 ms it has each tick).
 
