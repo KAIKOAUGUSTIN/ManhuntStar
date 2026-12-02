@@ -246,6 +246,8 @@ class PlayerTravelTest {
         travel.tick(List.of(), 3);
         travel.tick(List.of(online(nether, new Vec3(1.5, 70, 0.5))), 20);
         assertTrue(travel.departureFrom(PLAYER, overworld.id()).viaPortal(), "the bots in the overworld still follow them");
+        // a player out of the server doesn't move: it's the same visit to the Nether, and they came in where they did
+        assertEquals(travel.departureFrom(PLAYER, overworld.id()), travel.arrivalIn(PLAYER, nether.id()));
     }
 
     /** The player online in {@code world} at {@code pos}, alive. */
