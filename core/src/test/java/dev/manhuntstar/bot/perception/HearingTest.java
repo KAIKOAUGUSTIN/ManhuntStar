@@ -46,6 +46,15 @@ class HearingTest {
     }
 
     @Test
+    void woolTheSoundOnlyCrossesAtACornerStopsIt() {
+        FakeWorld w = Terrain.flat();
+        w.set(new Pos(0, 64, 1), Terrain.WOOL);
+        // the line from (0.5, 0.51) to (2.5, 2.51) goes through the wool's corner, from x 0.99 to 1
+        assertFalse(Hearing.hears(w, new Vec3(2.5, 64.5, 2.51), new Vec3(0.5, 64.5, 0.51), false));
+        assertTrue(Hearing.hears(w, new Vec3(2.5, 64.5, 2.49), new Vec3(0.5, 64.5, 0.49), false), "beside its corner");
+    }
+
+    @Test
     void theWoolTheSoundComesFromDoesNotCount() {
         FakeWorld w = Terrain.flat();
         w.set(new Pos(6, 64, 0), Terrain.WOOL);
