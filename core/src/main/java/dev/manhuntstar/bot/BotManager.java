@@ -21,6 +21,7 @@ import dev.manhuntstar.manhunt.HuntPolicy;
 import dev.manhuntstar.manhunt.MatchService;
 import dev.manhuntstar.manhunt.PauseService;
 import dev.manhuntstar.manhunt.RingService;
+import dev.manhuntstar.platform.BodySpawnException;
 import dev.manhuntstar.platform.BotBody;
 import dev.manhuntstar.platform.BotDeath;
 import dev.manhuntstar.platform.ConfigNode;
@@ -437,13 +438,14 @@ public final class BotManager {
 
     public Bot nearestEnemyBot(Bot self) {
         BotGroup g = self.group();
-        if (g == null || g.enemies().isEmpty()) {
+        GameWorld here = self.world();
+        if (g == null || g.enemies().isEmpty() || here == null) {
             return null;
         }
         Bot nearest = null;
         double best = Double.MAX_VALUE;
         for (Bot o : bots.values()) {
-            if (o == self || !o.isAlive() || o.groupName() == null || !g.isEnemy(o.groupName()) || !o.world().equals(self.world())) {
+            if (o == self || !o.isAlive() || o.groupName() == null || !g.isEnemy(o.groupName()) || !here.equals(o.world())) {
                 continue;
             }
             double d = self.pos().distanceToSqr(o.pos());
@@ -730,7 +732,13 @@ public final class BotManager {
             bot.setAggression(aggression);
             bot.setGroupName(group.name());
             register(bot);
-            bot.spawnEntity(spawn);
+            try {
+                bot.spawnEntity(spawn);
+            } catch (BodySpawnException e) {
+                // no body: the bot goes away again (the next ones would fail the same way)
+                discard(bot);
+                throw e;
+            }
             if (startPhase > 0) {
                 bot.progression().setInitialPhase(startPhase);
             }
@@ -789,6 +797,25 @@ public final class BotManager {
     private void register(Bot bot) {
         bots.put(bot.id(), bot);
         plugin.tabList().add(bot);
+    }
+
+    /** Takes out a bot that was registered but never got a body (its join wasn't announced). */
+    private void discard(Bot bot) {
+        bots.remove(bot.id());
+        plugin.tabList().remove(bot);
+    }
+
+    /**
+     * Package of the mod that kept the bots' bodies from being created, when that is why {@code error}
+     * (a failed {@link #createBots}) happened; null otherwise.
+     */
+    public static String incompatibleMod(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof BodySpawnException b) {
+                return b.culprit();
+            }
+        }
+        return null;
     }
 
     void onEntitySpawned(Bot bot) {
@@ -1349,7 +1376,8 @@ public final class BotManager {
                 }
                 // how far from where its team last knew the player to be (with nothing known, it keeps looking)
                 Sighting known = anchor(b, p);
-                if (known == null || !known.world().equals(b.world().id())) {
+                GameWorld here = b.world();
+                if (known == null || here == null || !known.world().equals(here.id())) {
                     continue;
                 }
                 double d = b.distanceTo(known.pos());

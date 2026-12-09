@@ -2,6 +2,7 @@ package dev.manhuntstar.mod;
 
 import dev.manhuntstar.platform.BlockSnapshot;
 import dev.manhuntstar.platform.BlockType;
+import dev.manhuntstar.platform.BodySpawnException;
 import dev.manhuntstar.platform.BodySpec;
 import dev.manhuntstar.platform.BotBody;
 import dev.manhuntstar.platform.Difficulty;
@@ -366,7 +367,13 @@ public final class ModWorld implements GameWorld {
 
     @Override
     public BotBody spawnBotBody(Place at, BodySpec spec) {
-        Mannequin m = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.COMMAND);
+        Mannequin m;
+        try {
+            m = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.COMMAND);
+        } catch (RuntimeException e) {
+            // another mod breaks while the mannequin is built (e.g. an animation mod that takes every Avatar for a Player)
+            throw new BodySpawnException(BodySpawnException.culpritOf(e), e);
+        }
         if (m == null) {
             throw new IllegalStateException("could not create a mannequin");
         }
