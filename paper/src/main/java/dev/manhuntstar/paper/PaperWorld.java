@@ -322,6 +322,11 @@ public final class PaperWorld implements GameWorld {
     }
 
     @Override
+    public void loadChunkAsync(int chunkX, int chunkZ) {
+        world.getChunkAtAsync(chunkX, chunkZ);
+    }
+
+    @Override
     public void removeAllChunkTickets() {
         world.removePluginChunkTickets(PaperServer.plugin());
     }

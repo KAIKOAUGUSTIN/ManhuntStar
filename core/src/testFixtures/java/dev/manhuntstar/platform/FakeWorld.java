@@ -248,6 +248,14 @@ public class FakeWorld implements GameWorld {
         chunkTickets.clear();
     }
 
+    /** Chunks asked to load in the background, as {@code chunkX,chunkZ}. */
+    public final java.util.Set<String> chunkLoads = new java.util.HashSet<>();
+
+    @Override
+    public void loadChunkAsync(int chunkX, int chunkZ) {
+        chunkLoads.add(chunkX + "," + chunkZ);
+    }
+
     @Override
     public String chunkLoadLevel(int chunkX, int chunkZ) {
         return isChunkLoaded(chunkX, chunkZ) ? "LOADED" : "UNLOADED";

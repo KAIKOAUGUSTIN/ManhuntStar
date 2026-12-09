@@ -431,7 +431,12 @@ public final class MenuManager implements Menus {
                             .whenComplete((bots, err) -> {
                                 if (err != null) {
                                     host.logger().log(java.util.logging.Level.SEVERE, "Failed to create bots", err);
-                                    msg().send(p, "command.create-error");
+                                    String mod = BotManager.incompatibleMod(err);
+                                    if (mod != null) {
+                                        msg().send(p, "command.create-error-mod", Messages.p("mod", mod));
+                                    } else {
+                                        msg().send(p, "command.create-error");
+                                    }
                                 } else {
                                     msg().send(p, "command.created", Messages.p("amount", bots.size()), Messages.p("name", d.name));
                                 }
