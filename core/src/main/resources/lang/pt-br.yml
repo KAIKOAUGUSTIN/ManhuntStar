@@ -158,6 +158,7 @@ command:
   creating: "<gray>Criando</gray> <yellow><amount></yellow> <gray>bot(s)</gray> <white><name></white> <gray>(<difficulty>)... buscando a skin.</gray>"
   created: "<green><amount> bot(s) <white><name></white> criados.</green>"
   create-error: "<red>Não foi possível criar os bots. Veja o console.</red>"
+  create-error-mod: "<red>Não foi possível criar os bots: o mod <white><mod></white> quebra ao criar um manequim. Atualize ou remova esse mod.</red>"
   invalid-difficulty: "<red>Dificuldade inválida. Use easy, medium, hard ou terminator.</red>"
   no-location: "<red>Este comando precisa de um local (use no jogo ou informe as coordenadas).</red>"
   removed: "<yellow><amount> bot(s) com o nome <white><name></white> removidos.</yellow>"

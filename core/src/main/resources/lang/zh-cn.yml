@@ -157,6 +157,7 @@ command:
   creating: "<gray>正在创建</gray> <yellow><amount></yellow> <gray>个机器人</gray> <white><name></white> <gray>（<difficulty>）……正在获取皮肤。</gray>"
   created: "<green>已创建 <amount> 个机器人 <white><name></white>。</green>"
   create-error: "<red>无法创建机器人。请查看控制台。</red>"
+  create-error-mod: "<red>无法创建机器人：模组 <white><mod></white> 在创建人体模型时出错。请更新或移除该模组。</red>"
   invalid-difficulty: "<red>难度无效。请使用 easy、medium、hard 或 terminator。</red>"
   no-location: "<red>此命令需要一个位置（请在游戏中使用或提供坐标）。</red>"
   removed: "<yellow>已移除 <amount> 个名为 <white><name></white> 的机器人。</yellow>"

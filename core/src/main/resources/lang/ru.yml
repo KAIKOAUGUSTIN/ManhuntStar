@@ -159,6 +159,7 @@ command:
   creating: "<gray>Создаю</gray> <yellow><amount></yellow> <gray>бот(ов)</gray> <white><name></white> <gray>(<difficulty>)... ищу скин.</gray>"
   created: "<green>Создано ботов <white><name></white>: <amount>.</green>"
   create-error: "<red>Не удалось создать ботов. Смотрите консоль.</red>"
+  create-error-mod: "<red>Не удалось создать ботов: мод <white><mod></white> ломается при создании манекена. Обновите или удалите этот мод.</red>"
   invalid-difficulty: "<red>Неверная сложность. Используйте easy, medium, hard или terminator.</red>"
   no-location: "<red>Этой команде нужно место (используйте её в игре или укажите координаты).</red>"
   removed: "<yellow>Удалено ботов с именем <white><name></white>: <amount>.</yellow>"
