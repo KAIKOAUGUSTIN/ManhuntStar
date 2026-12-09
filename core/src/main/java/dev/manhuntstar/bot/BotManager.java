@@ -438,13 +438,14 @@ public final class BotManager {
 
     public Bot nearestEnemyBot(Bot self) {
         BotGroup g = self.group();
-        if (g == null || g.enemies().isEmpty()) {
+        GameWorld here = self.world();
+        if (g == null || g.enemies().isEmpty() || here == null) {
             return null;
         }
         Bot nearest = null;
         double best = Double.MAX_VALUE;
         for (Bot o : bots.values()) {
-            if (o == self || !o.isAlive() || o.groupName() == null || !g.isEnemy(o.groupName()) || !o.world().equals(self.world())) {
+            if (o == self || !o.isAlive() || o.groupName() == null || !g.isEnemy(o.groupName()) || !here.equals(o.world())) {
                 continue;
             }
             double d = self.pos().distanceToSqr(o.pos());
@@ -1375,7 +1376,8 @@ public final class BotManager {
                 }
                 // how far from where its team last knew the player to be (with nothing known, it keeps looking)
                 Sighting known = anchor(b, p);
-                if (known == null || !known.world().equals(b.world().id())) {
+                GameWorld here = b.world();
+                if (known == null || here == null || !known.world().equals(here.id())) {
                     continue;
                 }
                 double d = b.distanceTo(known.pos());
