@@ -2,6 +2,23 @@
 
 Generated automatically on every merge into main.
 
+## 2.2.1 - 2026-12-09
+
+### Fixed
+
+- When another mod breaks while a bot's body is created (TaCZ Refabricated with PlayerAnimationLib), the creator is told which mod is at fault, and the bot no longer stays in the list without a body (e68a635)
+
+### Updated
+
+- ModDevGradle 2.0.148 to 2.0.150 (437bd52)
+- Bump net.fabricmc.fabric-loom from 1.19.4 to 1.19.7 (dcebde3)
+- paper-api 26.3.build.262 to 26.3.build.273 (26a092e)
+- Bump gradle-wrapper from 9.9.2 to 9.9.3 (5284dca)
+
+**Paper:** 26.2-26.3 · **Fabric and NeoForge:** 26.2, 26.3 · **Java:** 25
+
+**Full changelog since 2.2.0:** https://github.com/KAIKOAUGUSTIN/ManhuntStar/compare/v2.2.0...v2.2.1
+
 ## 2.2.0 - 2026-12-02
 
 ### New
