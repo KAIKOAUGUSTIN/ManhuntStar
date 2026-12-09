@@ -103,3 +103,6 @@ bb4b8ec -
 0500c48 -
 2677c30 -
 b5381a4 -
+# 2.2.1: Dependabot's paper-api commit has no versions, and ModDevGradle went past the one it asked for
+26a092e Updated: paper-api 26.3.build.262 to 26.3.build.273
+437bd52 Updated: ModDevGradle 2.0.148 to 2.0.150
