@@ -33,7 +33,7 @@ mc262-neoforge-min = "26.2.0.93"
 mc262-adventure-platform-mod = "7.1.1"
 mc263-neoform = "26.3-1"
 mc263-fabric-api = "0.169.0+26.3"
-mc263-neoforge = "26.3.0.118"
+mc263-neoforge = "26.3.0.119"
 mc263-neoforge-min = "26.3.0.101"
 mc263-adventure-platform-mod = "7.2.0"
 # Mixin and MixinExtras come with both loaders: the shared mod code compiles against them only.
