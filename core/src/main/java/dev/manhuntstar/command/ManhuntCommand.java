@@ -432,7 +432,12 @@ public final class ManhuntCommand<S> {
         manager().createBots(loc, name, skin, count, difficulty, phase == null ? 0 : phase, aggression == null ? 0 : aggression).whenComplete((bots, err) -> {
             if (err != null) {
                 host.logger().log(java.util.logging.Level.SEVERE, "Failed to create bots", err);
-                msg().send(s, "command.create-error");
+                String mod = BotManager.incompatibleMod(err);
+                if (mod != null) {
+                    msg().send(s, "command.create-error-mod", Messages.p("mod", mod));
+                } else {
+                    msg().send(s, "command.create-error");
+                }
             } else {
                 msg().send(s, "command.created", Messages.p("amount", bots.size()), Messages.p("name", name));
             }

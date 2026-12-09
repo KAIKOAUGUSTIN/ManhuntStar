@@ -13,27 +13,35 @@ import dev.manhuntstar.platform.Place;
 import dev.manhuntstar.platform.Platform;
 import dev.manhuntstar.platform.SoundCategory;
 import dev.manhuntstar.platform.Sounds;
+import dev.manhuntstar.util.ChunkTickets;
 import dev.manhuntstar.util.Face;
 import dev.manhuntstar.util.Pos;
 import dev.manhuntstar.util.Vec3;
 import dev.manhuntstar.util.WorldUtil;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Bots following the target to another dimension: after 30–60 s (a tenth of that in the End), a Nether
- * portal appears somewhere the player can see and the bots come out of it one by one. With
- * {@code tactics.portal-entrance} off, they arrive hidden near the player, without a portal.
+ * Bots with no portal to follow the target to another dimension (the player died and came back in another
+ * world, or was teleported): after 30–60 s (a tenth of that in the End), a Nether portal appears near where the
+ * player arrived in that world (not where they are now: the bots don't know that) and the bots come out of it
+ * one by one. With {@code tactics.portal-entrance} off, they arrive hidden near that point, without a portal.
  */
 public final class PortalEntrance {
 
     private static final int[][] FRAME = {{-1, -1}, {0, -1}, {1, -1}, {2, -1}, {-1, 0}, {-1, 1}, {-1, 2}, {2, 0}, {2, 1}, {2, 2}, {-1, 3}, {0, 3}, {1, 3}, {2, 3}};
+    /** How long the entrance waits for the place where the player arrived to load before the bots ask again. */
+    private static final int LOAD_WAIT_TICKS = 200;
 
     private final BotManager manager;
     private final UUID playerId;
     private final UUID worldId;
+    /** Where the player arrived in the world the bots go to. */
+    private final Vec3 anchor;
     private final List<Bot> bots;
     private int timer;
     private boolean portalSpawned;
@@ -41,11 +49,18 @@ public final class PortalEntrance {
     private int nextDelay;
     private int index;
     private boolean finished;
+    /** The chunks around where the player arrived that the entrance keeps loaded until the bots are over there. */
+    private final Set<Long> tickets = new HashSet<>();
+    /** Those chunks it asked to load in the background (once each). */
+    private final Set<Long> loading = new HashSet<>();
+    private GameWorld ticketWorld;
+    private int loadWait;
 
-    public PortalEntrance(BotManager manager, GamePlayer player, List<Bot> bots) {
+    public PortalEntrance(BotManager manager, GamePlayer player, Vec3 anchor, List<Bot> bots) {
         this.manager = manager;
         this.playerId = player.uuid();
         this.worldId = player.world().id();
+        this.anchor = anchor;
         this.bots = new ArrayList<>(bots);
         int min = manager.plugin().settings().minNetherDelay.value() * 20;
         int max = manager.plugin().settings().maxNetherDelay.value() * 20;
@@ -79,15 +94,23 @@ public final class PortalEntrance {
             return;
         }
         if (!portalSpawned) {
+            // that place may have unloaded since, with the player gone far from it: the entrance loads it, as a bot
+            // standing there would, and reads nothing there until it is loaded
+            if (!holdArea(player.world())) {
+                if (++loadWait > LOAD_WAIT_TICKS) {
+                    abort();
+                }
+                return;
+            }
             portalSpawned = true;
             if (manager.plugin().settings().portalEntrance.on()) {
-                spawnPortal(player);
+                spawnPortal(player.world());
             }
             nextDelay = 6 + ThreadLocalRandom.current().nextInt(27);
             return;
         }
         if (index >= bots.size()) {
-            finished = true;
+            finish();
             return;
         }
         if (nextDelay > 0) {
@@ -97,7 +120,7 @@ public final class PortalEntrance {
         arrive(bots.get(index++), player);
         nextDelay = 6 + ThreadLocalRandom.current().nextInt(27);
         if (index >= bots.size()) {
-            finished = true;
+            finish();
         }
     }
 
@@ -110,7 +133,52 @@ public final class PortalEntrance {
         for (Bot b : bots) {
             b.brain().setTeleporting(false);
         }
+        finish();
+    }
+
+    private void finish() {
         finished = true;
+        // the bots that came over hold their own chunks from now on
+        ChunkTickets chunkTickets = manager.plugin().chunkTickets();
+        for (long k : tickets) {
+            chunkTickets.release(ticketWorld, k);
+        }
+        tickets.clear();
+    }
+
+    /** Keeps the 3x3 chunks around where the player arrived loaded until the entrance ends; true once they all are. */
+    private boolean holdArea(GameWorld w) {
+        ticketWorld = w;
+        return holdArea(w, anchor.toPos(), manager.plugin().chunkTickets(), tickets, loading);
+    }
+
+    /**
+     * Holds each of the 3x3 chunks around {@code c} with a ticket ({@code held}) once it is loaded; one that isn't is
+     * first loaded in the background ({@code loading}): on Paper the ticket would load it on the server thread. True
+     * once they are all held.
+     */
+    static boolean holdArea(GameWorld w, Pos c, ChunkTickets chunkTickets, Set<Long> held, Set<Long> loading) {
+        boolean all = true;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int cx = (c.x() >> 4) + dx;
+                int cz = (c.z() >> 4) + dz;
+                long k = ChunkTickets.key(cx, cz);
+                if (held.contains(k)) {
+                    continue;
+                }
+                if (w.isChunkLoaded(cx, cz)) {
+                    held.add(k);
+                    chunkTickets.acquire(w, k);
+                } else {
+                    all = false;
+                    if (loading.add(k)) {
+                        w.loadChunkAsync(cx, cz);
+                    }
+                }
+            }
+        }
+        return all;
     }
 
     private void arrive(Bot bot, GamePlayer player) {
@@ -118,22 +186,32 @@ public final class PortalEntrance {
             return;
         }
         GameWorld w = player.world();
-        Pos spot = portalPos != null ? exitSpot(w, portalPos) : hiddenSpot(w, player.blockPos());
+        Pos spot = portalPos != null ? exitSpot(w, portalPos) : hiddenSpot(w, anchor.toPos());
+        if (spot == null) {
+            // nowhere safe to come out (by the portal, or near where the player arrived): the bot stays, and asks again
+            // for a way over
+            bot.brain().setTeleporting(false);
+            return;
+        }
         Place dest = new Place(w, spot.x() + 0.5, spot.y() + 0.1, spot.z() + 0.5, ThreadLocalRandom.current().nextFloat() * 360f, 0f);
         manager.teleportBot(bot, dest);
         bot.brain().setTeleporting(false);
-        bot.lookAt(player.position());
         w.playSound(dest.pos(), portalPos != null ? Sounds.BLOCK_PORTAL_TRAVEL : Sounds.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 0.6f, 1f);
     }
 
     // ------------------------------------------------------------------ portal
 
-    private void spawnPortal(GamePlayer player) {
-        GameWorld w = player.world();
-        portalPos = findPortalLocation(player);
+    private void spawnPortal(GameWorld w) {
+        portalPos = findPortalLocation(w);
         boolean end = w.dimension() == Dimension.THE_END;
         if (portalPos == null) {
-            portalPos = player.blockPos().relative(Face.fromYaw(player.yaw()), 15);
+            portalPos = anchor.toPos().relative(Face.fromYaw(ThreadLocalRandom.current().nextFloat() * 360f), 15);
+        }
+        // reading or placing a block of an unloaded chunk would load it (or generate it) on the server thread: with
+        // the spot's chunks unloaded no portal appears, and the bots arrive hidden as without the portal entrance
+        if (!loadedAround(w, portalPos, 2)) {
+            portalPos = null;
+            return;
         }
         if (end) {
             if (!WorldUtil.blocksMotion(w, portalPos.below())) {
@@ -177,17 +255,18 @@ public final class PortalEntrance {
         }
     }
 
-    private Pos findPortalLocation(GamePlayer player) {
-        GameWorld w = player.world();
-        Vec3 pp = player.position();
+    /** Ground 10–30 blocks from where the player arrived (in loaded chunks). */
+    private Pos findPortalLocation(GameWorld w) {
+        Vec3 pp = anchor;
         boolean nether = w.dimension() == Dimension.NETHER;
         boolean end = w.dimension() == Dimension.THE_END;
-        for (int dist = 100; dist >= 10; dist -= 5) {
+        for (int dist = 30; dist >= 10; dist -= 5) {
             for (int i = 0; i < 12; i++) {
                 double angle = Math.toRadians(i * 30);
                 int tx = (int) (pp.x() + Math.cos(angle) * dist);
                 int tz = (int) (pp.z() + Math.sin(angle) * dist);
-                if (!w.isChunkLoaded(tx >> 4, tz >> 4)) {
+                // the whole portal, with its floor, goes where the chunks are loaded
+                if (!loadedAround(w, new Pos(tx, 0, tz), 2)) {
                     continue;
                 }
                 Pos candidate = null;
@@ -213,25 +292,17 @@ public final class PortalEntrance {
                         || !WorldUtil.blocksMotion(w, candidate.below())) {
                     continue;
                 }
-                if (visibleTo(player, candidate)) {
-                    return candidate;
-                }
+                return candidate;
             }
         }
         return end ? new Pos((int) pp.x() + 5, (int) pp.y(), (int) pp.z() + 5) : null;
     }
 
-    private static boolean visibleTo(GamePlayer player, Pos pos) {
-        Vec3 eye = player.eyePosition();
-        Vec3 center = Vec3.center(pos);
-        Vec3 look = player.direction();
-        if (look.dot(center.subtract(eye).normalize()) < 0.5) {
-            return false;
-        }
-        return WorldUtil.clearLine(player.world(), eye, center.add(0, 1, 0));
-    }
-
-    private static Pos exitSpot(GameWorld w, Pos base) {
+    /**
+     * A safe spot beside the portal to come out on, or null: all blocked, or in chunks that unloaded since the portal
+     * appeared (reading them would load them).
+     */
+    static Pos exitSpot(GameWorld w, Pos base) {
         Pos[] preferred = {base.offset(0, 0, 1), base.offset(1, 0, 1), base.offset(0, 0, -1), base.offset(1, 0, -1), base.offset(-2, 0, 0), base.offset(3, 0, 0)};
         for (Pos c : preferred) {
             if (isSafeSpot(w, c)) {
@@ -248,10 +319,13 @@ public final class PortalEntrance {
                 }
             }
         }
-        return base.offset(0, 0, 1);
+        return null;
     }
 
-    /** A safe spot out of the player's sight, 15–40 blocks away (entrance without a portal). */
+    /**
+     * A safe spot out of the player's sight, 15–40 blocks away (entrance without a portal); without one, where the
+     * player arrived if it's safe to stand there, or null.
+     */
     private static Pos hiddenSpot(GameWorld w, Pos center) {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (int i = 0; i < 30; i++) {
@@ -274,11 +348,13 @@ public final class PortalEntrance {
                 }
             }
         }
-        return center;
+        // the spot may be blocked by now, or in a chunk that isn't loaded (reading it would load it)
+        return WorldUtil.isLoaded(w, center) && isSafeSpot(w, center) ? center : null;
     }
 
     static boolean isSafeSpot(GameWorld w, Pos c) {
-        if (!WorldUtil.isSafeStand(w, c)) {
+        // the blocks around it too: the spot can be at a chunk border
+        if (!loadedAround(w, c, 1) || !WorldUtil.isSafeStand(w, c)) {
             return false;
         }
         BlockType feet = w.block(c).type();
@@ -288,5 +364,17 @@ public final class PortalEntrance {
         }
         int open = WorldUtil.countOpenSides(w, c);
         return w.dimension() == Dimension.NETHER ? open >= 2 : open >= 1;
+    }
+
+    /** Every chunk within {@code r} blocks (on X and Z) of {@code c} is loaded. */
+    private static boolean loadedAround(GameWorld w, Pos c, int r) {
+        for (int cx = (c.x() - r) >> 4; cx <= (c.x() + r) >> 4; cx++) {
+            for (int cz = (c.z() - r) >> 4; cz <= (c.z() + r) >> 4; cz++) {
+                if (!w.isChunkLoaded(cx, cz)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }
