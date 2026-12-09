@@ -4,7 +4,7 @@
 # and stays out of [libraries], where Dependabot would move it to the newest version.
 paper-api-min = "26.2.build.135-stable"
 # Newest supported Paper API: tests and the compileAgainstLatest check. Updated by Dependabot.
-paper-api = "26.3.build.262-stable"
+paper-api = "26.3.build.273-stable"
 # Libraries that Paper already brings (the versions of paper-api-min): core compiles against them
 # without bundling them, so they stay out of [libraries], where Dependabot would move them past what
 # the oldest supported Paper has.
@@ -39,7 +39,7 @@ mc263-adventure-platform-mod = "7.2.0"
 # Mixin and MixinExtras come with both loaders: the shared mod code compiles against them only.
 sponge-mixin = "0.17.5+mixin.0.8.7"
 mixinextras = "0.5.5"
-fabric-loom = "1.19.4"
+fabric-loom = "1.19.7"
 moddev = "2.0.150"
 
 [libraries]
