@@ -8,7 +8,7 @@
 #  Ne modifiez pas « version ».
 # ==============================================================================
 
-version: 5
+version: 6
 
 prefix: "<dark_red><bold>Manhunt*</bold></dark_red> <dark_gray>»</dark_gray> "
 
@@ -159,6 +159,7 @@ command:
   creating: "<gray>Création de</gray> <yellow><amount></yellow> <gray>bot(s)</gray> <white><name></white> <gray>(<difficulty>)... recherche du skin.</gray>"
   created: "<green><amount> bot(s) <white><name></white> créé(s).</green>"
   create-error: "<red>Impossible de créer les bots. Consultez la console.</red>"
+  create-error-mod: "<red>Impossible de créer les bots : le mod <white><mod></white> plante à la création d'un mannequin. Mettez à jour ou retirez ce mod.</red>"
   invalid-difficulty: "<red>Difficulté invalide. Utilisez easy, medium, hard ou terminator.</red>"
   no-location: "<red>Cette commande a besoin d'une position (utilisez-la en jeu ou donnez les coordonnées).</red>"
   removed: "<yellow><amount> bot(s) nommé(s) <white><name></white> supprimé(s).</yellow>"

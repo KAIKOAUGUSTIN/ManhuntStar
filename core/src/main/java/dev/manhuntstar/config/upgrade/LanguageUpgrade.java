@@ -12,7 +12,8 @@ import java.util.Set;
  * new one replaces the owner's.
  *
  * <p>Versions: 1 is 2.0.0; 2 adds the FastStats options' texts; 3 asks for the menu's names in a dialog
- * instead of the chat; 4 adds the end of the match; 5 adds the states of the bots that follow the compass.
+ * instead of the chat; 4 adds the end of the match; 5 adds the states of the bots that follow the compass;
+ * 6 adds the message that names the mod that keeps the bots' bodies from being created.
  */
 public final class LanguageUpgrade {
 
@@ -26,6 +27,8 @@ public final class LanguageUpgrade {
             FileVersions.nothing(),
             // 4 -> 5: state.compass, investigating, tower, digging-down, to-portal and in-portal, and the new
             // descriptions of three options (in RESET)
+            FileVersions.nothing(),
+            // 5 -> 6: command.create-error-mod (new text only)
             FileVersions.nothing()));
 
     /** For each version, the texts whose new default replaces the owner's. */

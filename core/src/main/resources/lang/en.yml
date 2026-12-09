@@ -7,7 +7,7 @@
 #  edited; a copy of it goes to lang/old/. Don't change "version".
 # ==============================================================================
 
-version: 5
+version: 6
 
 prefix: "<dark_red><bold>Manhunt*</bold></dark_red> <dark_gray>»</dark_gray> "
 
@@ -158,6 +158,7 @@ command:
   creating: "<gray>Creating</gray> <yellow><amount></yellow> <gray>bot(s)</gray> <white><name></white> <gray>(<difficulty>)... fetching the skin.</gray>"
   created: "<green><amount> bot(s) <white><name></white> created.</green>"
   create-error: "<red>Could not create the bots. Check the console.</red>"
+  create-error-mod: "<red>Could not create the bots: the mod <white><mod></white> breaks when a mannequin is created. Update or remove that mod.</red>"
   invalid-difficulty: "<red>Invalid difficulty. Use easy, medium, hard or terminator.</red>"
   no-location: "<red>This command needs a location (use it in game or give the coordinates).</red>"
   removed: "<yellow><amount> bot(s) named <white><name></white> removed.</yellow>"

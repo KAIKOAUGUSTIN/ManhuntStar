@@ -165,6 +165,7 @@ Building ManhuntStar, its API for other plugins and how to send changes: see [CO
 ## ⚠️ Limitations
 
 - Other plugins and mods that look for players (for example another ManHunt plugin's compass) don't see the bots: they show up in the player list and in the player count, but they aren't real players.
+- **TaCZ Refabricated** (the Fabric port of Timeless and Classics Zero) together with PlayerAnimationLib keeps the bots from being created: it fails whenever a mannequin (the bots' body) is created, even without ManhuntStar. Instead of the bots, you get a message naming the mod at fault. Update TaCZ when a fix comes out, or remove it.
 
 ## 🙏 Credits
 
