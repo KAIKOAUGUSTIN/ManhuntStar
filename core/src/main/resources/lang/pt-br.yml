@@ -7,7 +7,7 @@
 #  trocados) e mantém os textos que você editou; uma cópia dele vai para lang/old/. Não mude "version".
 # ==============================================================================
 
-version: 5
+version: 6
 
 prefix: "<dark_red><bold>Manhunt*</bold></dark_red> <dark_gray>»</dark_gray> "
 

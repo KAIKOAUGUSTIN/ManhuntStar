@@ -7,7 +7,7 @@
 #  edited; a copy of it goes to lang/old/. Don't change "version".
 # ==============================================================================
 
-version: 5
+version: 6
 
 prefix: "<dark_red><bold>Manhunt*</bold></dark_red> <dark_gray>»</dark_gray> "
 

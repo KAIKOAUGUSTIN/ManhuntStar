@@ -6,7 +6,7 @@
 #  重命名或替换已改变的文本），并保留你修改过的文本；旧文件的副本会放到 lang/old/。请勿修改 "version"。
 # ==============================================================================
 
-version: 5
+version: 6
 
 prefix: "<dark_red><bold>Manhunt*</bold></dark_red> <dark_gray>»</dark_gray> "
 

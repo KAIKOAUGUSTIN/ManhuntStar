@@ -8,7 +8,7 @@
 #  Ne modifiez pas « version ».
 # ==============================================================================
 
-version: 5
+version: 6
 
 prefix: "<dark_red><bold>Manhunt*</bold></dark_red> <dark_gray>»</dark_gray> "
 
