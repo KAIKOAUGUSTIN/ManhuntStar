@@ -191,12 +191,16 @@ jobs:
 
       # The DISCORD_RELEASE_WEBHOOK_URL secret (or DISCORD_WEBHOOK_URL, when there's no separate
       # release channel); skipped when neither is set. A failed post doesn't fail the release.
+      # Through a webhook made by the Discord bot (/webhook create), the jars are in a menu the bot
+      # answers with a download button; through any other webhook, they are a button per jar.
       - name: Announce on Discord
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_ROLE_ID: "1566863017587511376"
           VERSION: ${{ steps.version.outputs.next }}
-        run: bash .github/scripts/discord-release.sh "$VERSION" "$RUNNER_TEMP/notes.md" "build/libs/ManhuntStar-$VERSION.jar"
+        run: |
+          bash .github/scripts/discord-release.sh "$VERSION" "$RUNNER_TEMP/notes.md" \
+            "build/libs/ManhuntStar-$VERSION.jar" build/libs/ManhuntStar-*-"$VERSION"+*.jar
 
       - name: Bring the version into dev
         run: |

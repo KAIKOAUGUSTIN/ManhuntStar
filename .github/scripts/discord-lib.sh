@@ -6,6 +6,8 @@
 # The card function gets the attachment name (or "") as $1 and prints the message JSON; when the name
 # is set, the card must show the file with { type: 13, file: { url: "attachment://<name>" } } and list
 # it in "attachments".
+# A card with no jar can also go straight to discord_post <payload file>, which prints the HTTP status
+# (discord_response then shows Discord's answer).
 
 discord_tmp="${RUNNER_TEMP:-/tmp}"
 
