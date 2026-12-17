@@ -3,11 +3,13 @@ package dev.manhuntstar.mod;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.manhuntstar.command.CommandPlatform;
 import dev.manhuntstar.mod.mixin.CommandSourceStackAccessor;
 import dev.manhuntstar.platform.GameItem;
 import dev.manhuntstar.platform.GamePlayer;
 import dev.manhuntstar.platform.Place;
+import java.util.function.Predicate;
 import net.kyori.adventure.audience.Audience;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSource;
@@ -73,6 +75,11 @@ public final class ModCommands implements CommandPlatform<CommandSourceStack> {
     }
 
     @Override
+    public Predicate<CommandSourceStack> requirement(String permission) {
+        return MinecraftCompat.permissionRequirement(permission);
+    }
+
+    @Override
     public ArgumentType<?> playerArgument() {
         return EntityArgument.player();
     }
@@ -95,7 +102,7 @@ public final class ModCommands implements CommandPlatform<CommandSourceStack> {
 
     @Override
     public ArgumentType<?> itemArgument() {
-        return ItemArgument.item(context);
+        return MinecraftCompat.itemArgument(context);
     }
 
     @Override
@@ -105,5 +112,35 @@ public final class ModCommands implements CommandPlatform<CommandSourceStack> {
         } catch (CommandSyntaxException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
+    }
+
+    @Override
+    public ArgumentType<String> wordArgument() {
+        return MinecraftCompat.wordArgument();
+    }
+
+    @Override
+    public ArgumentType<String> stringArgument() {
+        return MinecraftCompat.stringArgument();
+    }
+
+    @Override
+    public ArgumentType<String> greedyStringArgument() {
+        return MinecraftCompat.greedyStringArgument();
+    }
+
+    @Override
+    public ArgumentType<Integer> integerArgument(int min, int max) {
+        return MinecraftCompat.integerArgument(min, max);
+    }
+
+    @Override
+    public ArgumentType<Boolean> boolArgument() {
+        return MinecraftCompat.boolArgument();
+    }
+
+    @Override
+    public SuggestionProvider<CommandSourceStack> suggestions(SuggestionProvider<CommandSourceStack> provider) {
+        return MinecraftCompat.suggestions(provider);
     }
 }

@@ -3,7 +3,6 @@ package dev.manhuntstar.command;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -82,39 +81,39 @@ public final class ManhuntCommand<S> {
     // ------------------------------------------------------------------ suggestions
 
     private SuggestionProvider<S> botNames() {
-        return (ctx, b) -> {
+        return platform.suggestions((ctx, b) -> {
             for (Bot bot : manager().allBots()) {
                 suggestName(b, bot.name());
             }
             return b.buildFuture();
-        };
+        });
     }
 
     private SuggestionProvider<S> groupNames() {
-        return (ctx, b) -> {
+        return platform.suggestions((ctx, b) -> {
             for (BotGroup g : manager().groups()) {
                 suggestName(b, g.name());
             }
             return b.buildFuture();
-        };
+        });
     }
 
     private SuggestionProvider<S> onlinePlayerNames() {
-        return (ctx, b) -> {
+        return platform.suggestions((ctx, b) -> {
             for (GamePlayer p : host.server().onlinePlayers()) {
                 suggestName(b, p.name());
             }
             return b.buildFuture();
-        };
+        });
     }
 
     private SuggestionProvider<S> listedPlayerNames() {
-        return (ctx, b) -> {
+        return platform.suggestions((ctx, b) -> {
             for (String n : settings().playerList()) {
                 suggestName(b, n);
             }
             return b.buildFuture();
-        };
+        });
     }
 
     /** Names with %, accents or spaces only work in quotes, so the suggestion already comes with them. */
@@ -126,21 +125,21 @@ public final class ManhuntCommand<S> {
     }
 
     private SuggestionProvider<S> words(String... options) {
-        return (ctx, b) -> {
+        return platform.suggestions((ctx, b) -> {
             for (String o : options) {
                 if (o.startsWith(b.getRemaining().toLowerCase(Locale.ROOT))) {
                     b.suggest(o);
                 }
             }
             return b.buildFuture();
-        };
+        });
     }
 
     // ------------------------------------------------------------------ tree
 
     public LiteralCommandNode<S> build() {
         LiteralArgumentBuilder<S> root = literal("manhunt")
-                .requires(src -> platform.hasPermission(src, "manhuntstar.admin"))
+                .requires(platform.requirement("manhuntstar.admin"))
                 .executes(this::help);
         root.then(literal("help").executes(this::help));
         root.then(literal("menu").executes(this::menu));
@@ -158,55 +157,55 @@ public final class ManhuntCommand<S> {
                         .then(literal("clear").executes(this::ringPointClear))
                         .then(argument("pos", platform.positionArgument()).executes(ctx -> ringPoint(ctx, pos(ctx))))));
         root.then(literal("players").executes(this::playersInfo)
-                .then(literal("add").then(argument("player", StringArgumentType.word()).suggests(onlinePlayerNames())
+                .then(literal("add").then(argument("player", platform.wordArgument()).suggests(onlinePlayerNames())
                         .executes(ctx -> playersEdit(ctx, true))))
-                .then(literal("remove").then(argument("player", StringArgumentType.word()).suggests(listedPlayerNames())
+                .then(literal("remove").then(argument("player", platform.wordArgument()).suggests(listedPlayerNames())
                         .executes(ctx -> playersEdit(ctx, false))))
-                .then(literal("mode").then(argument("mode", StringArgumentType.word())
+                .then(literal("mode").then(argument("mode", platform.wordArgument())
                         .suggests(words("off", "allowlist", "blocklist")).executes(this::playersMode))));
 
         // bots
         root.then(literal("create").then(
-                createOptions(argument("name", StringArgumentType.string()), true, true, false).then(
-                        createOptions(argument("amount", IntegerArgumentType.integer(1, 100)), true, true, false).then(
-                                createOptions(argument("difficulty", StringArgumentType.word()).suggests(words(DIFFICULTIES)), true, true, true)))));
+                createOptions(argument("name", platform.stringArgument()), true, true, false).then(
+                        createOptions(argument("amount", platform.integerArgument(1, 100)), true, true, false).then(
+                                createOptions(argument("difficulty", platform.wordArgument()).suggests(words(DIFFICULTIES)), true, true, true)))));
         root.then(literal("remove")
                 .then(literal("all").executes(ctx -> {
                     msg().send(sender(ctx), "command.confirm-remove-all");
                     return Command.SINGLE_SUCCESS;
                 }).then(literal("confirm").executes(this::removeAll)))
-                .then(argument("bot", StringArgumentType.string()).suggests(botNames()).executes(this::remove)));
+                .then(argument("bot", platform.stringArgument()).suggests(botNames()).executes(this::remove)));
         root.then(literal("list").executes(this::list));
-        root.then(literal("info").then(argument("bot", StringArgumentType.string()).suggests(botNames()).executes(this::info)));
+        root.then(literal("info").then(argument("bot", platform.stringArgument()).suggests(botNames()).executes(this::info)));
         root.then(literal("tp")
                 .then(literal("all").executes(ctx -> tpAll(ctx, null))
                         .then(argument("player", platform.playerArgument()).executes(ctx -> tpAll(ctx, player(ctx)))))
-                .then(argument("bot", StringArgumentType.string()).suggests(botNames()).executes(ctx -> tp(ctx, null))
+                .then(argument("bot", platform.stringArgument()).suggests(botNames()).executes(ctx -> tp(ctx, null))
                         .then(argument("player", platform.playerArgument()).executes(ctx -> tp(ctx, player(ctx))))));
-        root.then(literal("skin").then(argument("bot", StringArgumentType.string()).suggests(botNames())
-                .then(argument("player", StringArgumentType.word()).suggests(onlinePlayerNames()).executes(this::skin))));
-        root.then(literal("spawnpoint").then(argument("bot", StringArgumentType.string()).suggests(botNames())
+        root.then(literal("skin").then(argument("bot", platform.stringArgument()).suggests(botNames())
+                .then(argument("player", platform.wordArgument()).suggests(onlinePlayerNames()).executes(this::skin))));
+        root.then(literal("spawnpoint").then(argument("bot", platform.stringArgument()).suggests(botNames())
                 .executes(ctx -> botSpawnpoint(ctx, here(ctx), false))
                 .then(literal("clear").executes(ctx -> botSpawnpoint(ctx, null, true)))
                 .then(argument("pos", platform.positionArgument()).executes(ctx -> botSpawnpoint(ctx, pos(ctx), false)))));
         root.then(literal("equip")
                 .then(literal("item").then(argument("item", platform.itemArgument()).executes(this::equipItem)))
-                .then(literal("armor").then(argument("tier", StringArgumentType.word())
+                .then(literal("armor").then(argument("tier", platform.wordArgument())
                         .suggests(words("leather", "chainmail", "iron", "gold", "diamond", "netherite")).executes(this::equipArmor))));
-        root.then(literal("test").then(argument("ability", StringArgumentType.word()).suggests(words(ABILITIES)).executes(this::test)));
+        root.then(literal("test").then(argument("ability", platform.wordArgument()).suggests(words(ABILITIES)).executes(this::test)));
 
         // groups
-        root.then(literal("group").then(argument("group", StringArgumentType.string()).suggests(groupNames())
-                .then(literal("role").then(argument("role", StringArgumentType.word()).suggests(words("hunter", "escape")).executes(this::groupRole)))
+        root.then(literal("group").then(argument("group", platform.stringArgument()).suggests(groupNames())
+                .then(literal("role").then(argument("role", platform.wordArgument()).suggests(words("hunter", "escape")).executes(this::groupRole)))
                 .then(literal("enemy")
-                        .then(literal("add").then(argument("other", StringArgumentType.string()).suggests(groupNames()).executes(ctx -> groupEnemy(ctx, true))))
-                        .then(literal("remove").then(argument("other", StringArgumentType.string()).suggests(groupNames()).executes(ctx -> groupEnemy(ctx, false)))))
+                        .then(literal("add").then(argument("other", platform.stringArgument()).suggests(groupNames()).executes(ctx -> groupEnemy(ctx, true))))
+                        .then(literal("remove").then(argument("other", platform.stringArgument()).suggests(groupNames()).executes(ctx -> groupEnemy(ctx, false)))))
                 .then(literal("spawnpoint")
                         .executes(ctx -> groupSpawnpoint(ctx, here(ctx), false))
                         .then(literal("clear").executes(ctx -> groupSpawnpoint(ctx, null, true)))
                         .then(argument("pos", platform.positionArgument()).executes(ctx -> groupSpawnpoint(ctx, pos(ctx), false))))
-                .then(literal("phases").then(argument("enabled", BoolArgumentType.bool()).executes(this::groupPhases)))
-                .then(literal("chaseplayers").then(argument("enabled", BoolArgumentType.bool()).executes(this::groupChase)))
+                .then(literal("phases").then(argument("enabled", platform.boolArgument()).executes(this::groupPhases)))
+                .then(literal("chaseplayers").then(argument("enabled", platform.boolArgument()).executes(this::groupChase)))
                 .then(literal("remove").executes(this::groupRemove))));
 
         // options
@@ -226,14 +225,14 @@ public final class ManhuntCommand<S> {
     private <T extends ArgumentBuilder<S, T>> T createOptions(T node, boolean skin, boolean at, boolean phase) {
         node.executes(this::create);
         if (skin) {
-            node.then(literal("skin").then(createOptions(argument("skin", StringArgumentType.string()).suggests(onlinePlayerNames()), false, true, true)));
+            node.then(literal("skin").then(createOptions(argument("skin", platform.stringArgument()).suggests(onlinePlayerNames()), false, true, true)));
         }
         if (at) {
             node.then(literal("at").then(createOptions(argument("pos", platform.positionArgument()), false, false, true)));
         }
         if (phase) {
-            node.then(argument("phase", IntegerArgumentType.integer(1, 10)).executes(this::create)
-                    .then(argument("aggression", IntegerArgumentType.integer(0, 10)).executes(this::create)));
+            node.then(argument("phase", platform.integerArgument(1, 10)).executes(this::create)
+                    .then(argument("aggression", platform.integerArgument(0, 10)).executes(this::create)));
         }
         return node;
     }
@@ -742,7 +741,7 @@ public final class ManhuntCommand<S> {
     // ------------------------------------------------------------------ options
 
     private LiteralArgumentBuilder<S> settingsNode() {
-        SuggestionProvider<S> keys = (ctx, b) -> {
+        SuggestionProvider<S> keys = platform.suggestions((ctx, b) -> {
             String rem = b.getRemaining().toLowerCase(Locale.ROOT);
             for (Setting<?> s : settings().all()) {
                 if (s.key().startsWith(rem)) {
@@ -750,8 +749,8 @@ public final class ManhuntCommand<S> {
                 }
             }
             return b.buildFuture();
-        };
-        SuggestionProvider<S> values = (ctx, b) -> {
+        });
+        SuggestionProvider<S> values = platform.suggestions((ctx, b) -> {
             Setting<?> s = settings().byKey(StringArgumentType.getString(ctx, "key"));
             if (s != null) {
                 String rem = b.getRemaining().toLowerCase(Locale.ROOT);
@@ -770,12 +769,12 @@ public final class ManhuntCommand<S> {
                 }
             }
             return b.buildFuture();
-        };
+        });
         return literal("settings")
                 .executes(this::listSettings)
-                .then(argument("key", StringArgumentType.word()).suggests(keys)
+                .then(argument("key", platform.wordArgument()).suggests(keys)
                         .executes(this::showSetting)
-                        .then(argument("value", StringArgumentType.greedyString()).suggests(values)
+                        .then(argument("value", platform.greedyStringArgument()).suggests(values)
                                 .executes(this::changeSetting)));
     }
 

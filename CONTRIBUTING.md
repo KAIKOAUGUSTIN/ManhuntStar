@@ -42,8 +42,10 @@ Dependency versions live in `gradle/libs.versions.toml`. Gradle checks every dep
 | `mod-common/` | The mods' code that only uses Minecraft itself, the same for Fabric and NeoForge (mixins included). |
 | `fabric/` · `neoforge/` | Each loader's entry point. |
 
-The mods are built once per Minecraft version listed in `minecraftVersions` (`gradle.properties`).
-What changes between Minecraft versions goes in `<module>/versions/<version>/src/`, for example
+The mods are built once per Minecraft version listed in `minecraftVersions` (`gradle.properties`); the
+NeoForge mod only for the ones in `neoforgeMinecraftVersions`, which get a version once NeoForge has a
+stable release for it. What changes between Minecraft versions goes in
+`<module>/versions/<version>/src/`, for example
 `mod-common/versions/26.3/src/main/java/dev/manhuntstar/mod/MinecraftCompat.java`.
 
 Tests that every platform runs against its own implementation are in `core/src/testFixtures/`.

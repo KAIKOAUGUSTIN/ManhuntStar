@@ -62,7 +62,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -242,17 +241,11 @@ public final class ModWorld implements GameWorld {
 
     static Fluid fluid(FluidState state) {
         net.minecraft.world.level.material.Fluid f = state.getType();
-        if (f == Fluids.WATER) {
-            return Fluid.WATER;
+        if (MinecraftCompat.isWater(f)) {
+            return state.isSource() ? Fluid.WATER : Fluid.FLOWING_WATER;
         }
-        if (f == Fluids.FLOWING_WATER) {
-            return Fluid.FLOWING_WATER;
-        }
-        if (f == Fluids.LAVA) {
-            return Fluid.LAVA;
-        }
-        if (f == Fluids.FLOWING_LAVA) {
-            return Fluid.FLOWING_LAVA;
+        if (MinecraftCompat.isLava(f)) {
+            return state.isSource() ? Fluid.LAVA : Fluid.FLOWING_LAVA;
         }
         return Fluid.EMPTY;
     }
@@ -280,6 +273,9 @@ public final class ModWorld implements GameWorld {
 
     @Override
     public void playSound(Vec3 at, GameSound sound, SoundCategory category, float volume, float pitch) {
+        if (sound == ModRegistry.NO_SOUND) {
+            return;
+        }
         level.playSound(null, at.x(), at.y(), at.z(), ModRegistry.sound(sound), ModRegistry.category(category), volume, pitch);
     }
 

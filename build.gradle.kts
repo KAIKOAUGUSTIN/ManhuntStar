@@ -80,10 +80,14 @@ sonar {
 }
 
 // Each Minecraft version's project of a mod module (:fabric:26.2, :fabric:26.3...) compiles the same
-// sources, which SonarQube can't index twice: they are analyzed once, in the newest version's project.
-val newestMinecraft = providers.gradleProperty("minecraftVersions").get().split(",").last().trim()
+// sources, which SonarQube can't index twice: they are analyzed once, in the module's newest version's
+// project (NeoForge's comes from its own list).
+fun newestOf(property: String) = providers.gradleProperty(property).get().split(",").last().trim()
+val newestMinecraft = newestOf("minecraftVersions")
+val newestNeoforgeMinecraft = newestOf("neoforgeMinecraftVersions")
 subprojects {
-    if (parent != rootProject && name != newestMinecraft) {
+    val newest = if (parent?.name == "neoforge") newestNeoforgeMinecraft else newestMinecraft
+    if (parent != rootProject && name != newest) {
         sonar {
             isSkipProject = true
         }
