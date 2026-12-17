@@ -76,7 +76,7 @@ public final class ModCommands implements CommandPlatform<CommandSourceStack> {
 
     @Override
     public Predicate<CommandSourceStack> requirement(String permission) {
-        return MinecraftCompat.permissionRequirement(permission);
+        return ModPermissions.requirement(permission);
     }
 
     @Override

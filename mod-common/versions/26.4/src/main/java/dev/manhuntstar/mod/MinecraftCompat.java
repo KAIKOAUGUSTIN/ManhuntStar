@@ -168,6 +168,7 @@ final class MinecraftCompat {
     /**
      * Who may see and run a command that needs {@code permission}: since 26.4 the game only takes a check it can send
      * to the players' game, so this is the operators' ("gamemaster") level that {@link ModPermissions} defaults to.
+     * A loader with a permission API of its own puts that in place ({@link ModPermissions#useRequirement}).
      */
     static Predicate<CommandSourceStack> permissionRequirement(String permission) {
         return Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER));
