@@ -46,6 +46,8 @@ public final class ModHooks {
     static final ThreadLocal<Boolean> MOD_TELEPORT = ThreadLocal.withInitial(() -> false);
     /** Set while an entity goes through a portal (Bukkit fires a portal event there, not a teleport one). */
     public static final ThreadLocal<Boolean> PORTAL = ThreadLocal.withInitial(() -> false);
+    /** The loader calls {@link #hurt} from its own damage event, and the mixin in hurtServer leaves the damage alone. */
+    private static volatile boolean loaderDamageEvent;
 
     private ModHooks() {
     }
@@ -117,6 +119,20 @@ public final class ModHooks {
             failed("damage", t);
             return damage;
         }
+    }
+
+    /**
+     * The loader hands the damage to {@link #hurt} from its own event, where cancelling a hit is the loader's
+     * job. NeoForge: its hurtServer keeps a damage container from that event on and puts it away only when the
+     * event cancels the hit or the hit goes through, so a hit cancelled from the mixin left the container behind.
+     */
+    public static void useLoaderDamageEvent() {
+        loaderDamageEvent = true;
+    }
+
+    /** {@link #hurt} for the mixin in hurtServer: the damage as it is where the loader calls it from its own event. */
+    public static float hurtFromMixin(LivingEntity victim, DamageSource source, float damage) {
+        return loaderDamageEvent ? damage : hurt(victim, source, damage);
     }
 
     /**
