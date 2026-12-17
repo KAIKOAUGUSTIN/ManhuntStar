@@ -77,6 +77,9 @@ public final class ModPlayer extends ModLiving implements GamePlayer {
 
     @Override
     public void playSound(Vec3 at, GameSound sound, SoundCategory category, float volume, float pitch) {
+        if (sound == ModRegistry.NO_SOUND) {
+            return;
+        }
         ServerPlayer p = vanilla();
         p.connection.send(new ClientboundSoundPacket(ModRegistry.sound(sound), ModRegistry.category(category), at.x(), at.y(), at.z(), volume, pitch,
                 p.getRandom().nextLong()));

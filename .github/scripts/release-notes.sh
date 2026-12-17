@@ -87,8 +87,11 @@ while IFS=$'\t' read -r sha author message; do
 done < "$commits"
 
 paper=$(bash "$(dirname "$0")/paper-versions.sh")
-# the Minecraft versions the mods are built for (minecraftVersions in gradle.properties)
-mods=$(sed -n 's/^minecraftVersions=//p' gradle.properties 2> /dev/null | sed 's/ //g; s/,/, /g')
+# the Minecraft versions the mods are built for, by loader (gradle.properties)
+mods=""
+while IFS=$'\t' read -r loaders versions; do
+    mods+=" · **$loaders:** $versions"
+done < <(bash "$(dirname "$0")/mod-versions.sh")
 
 {
     listed=0
@@ -101,11 +104,7 @@ mods=$(sed -n 's/^minecraftVersions=//p' gradle.properties 2> /dev/null | sed 's
     if [[ "$listed" == 0 ]]; then
         printf 'No changes listed.\n\n'
     fi
-    if [[ -n "$mods" ]]; then
-        printf '**Paper:** %s · **Fabric and NeoForge:** %s · **Java:** 25\n' "$paper" "$mods"
-    else
-        printf '**Paper:** %s · **Java:** 25\n' "$paper"
-    fi
+    printf '**Paper:** %s%s · **Java:** 25\n' "$paper" "$mods"
     if [[ -n "$repo" ]] && git rev-parse -q --verify "refs/tags/v${previous}" > /dev/null; then
         printf '\n**Full changelog since %s:** https://github.com/%s/compare/v%s...v%s\n' "$previous" "$repo" "$previous" "$version"
     fi

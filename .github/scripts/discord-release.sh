@@ -22,7 +22,16 @@ jar="$3"
 server="${GITHUB_SERVER_URL:-https://github.com}"
 repo="${GITHUB_REPOSITORY:?}"
 role="${DISCORD_ROLE_ID:-}"
-mods=$(sed -n 's/^minecraftVersions=//p' gradle.properties 2> /dev/null | sed 's/ //g; s/,/, /g')
+# where the mods are: "the Fabric and NeoForge mods (Minecraft 26.2, 26.3)", or one mod per loader when
+# their versions differ
+mods=""
+while IFS=$'\t' read -r loaders versions; do
+    mod="mod"
+    if [[ "$loaders" == *" and "* ]]; then
+        mod="mods"
+    fi
+    mods+="${mods:+ and }the $loaders $mod (Minecraft $versions)"
+done < <(bash "$(dirname "$0")/mod-versions.sh")
 
 card() {
     jq -n \
@@ -43,7 +52,7 @@ card() {
               { type: 10, content: $body }
             ]
             + (if $file != "" then [{ type: 13, file: { url: "attachment://\($file)" } }] else [] end)
-            + (if $mods != "" then [{ type: 10, content: "-# The jar above is the Paper plugin; the Fabric and NeoForge mods (Minecraft \($mods)) are on the release page." }] else [] end)
+            + (if $mods != "" then [{ type: 10, content: "-# The jar above is the Paper plugin; \($mods) are on the release page." }] else [] end)
             + [
               { type: 1, components: [{ type: 2, style: 5, label: "View release", url: $release_url }] },
               { type: 14, divider: true, spacing: 1 },

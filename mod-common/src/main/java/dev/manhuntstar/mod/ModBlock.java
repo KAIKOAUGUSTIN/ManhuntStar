@@ -124,7 +124,7 @@ public final class ModBlock implements GameBlock {
         if (!state.isAir() && (!state.requiresCorrectToolForDrops() || item.isCorrectToolForDrops(state))) {
             // the drops, without the experience (Bukkit's breakNaturally drops none)
             Block.getDrops(state, level, pos, level.getBlockEntity(pos), null, item).forEach(s -> Block.popResource(level, pos, s));
-            state.spawnAfterBreak(level, pos, item, false);
+            MinecraftCompat.spawnAfterBreak(state, level, pos, item);
             result = true;
         }
         if (result && effects) {
@@ -139,8 +139,8 @@ public final class ModBlock implements GameBlock {
             block.destroy(level, pos, state);
         }
         if (result) {
-            if (block instanceof IceBlock) {
-                afterIceBroken(level, item);
+            if (block instanceof IceBlock ice) {
+                afterIceBroken(level, ice, item);
             } else if (block instanceof TurtleEggBlock) {
                 afterEggBroken(level, state);
             }
@@ -151,7 +151,7 @@ public final class ModBlock implements GameBlock {
     /** Broken ice turns into water over a solid block or a liquid, as when a player breaks it. */
     // liquid() is deprecated, but the game's own IceBlock checks it here, and this does the same
     @SuppressWarnings("deprecation")
-    private void afterIceBroken(ServerLevel level, ItemStack tool) {
+    private void afterIceBroken(ServerLevel level, IceBlock ice, ItemStack tool) {
         if (EnchantmentHelper.hasTag(tool, EnchantmentTags.PREVENTS_ICE_MELTING)) {
             return;
         }
@@ -161,7 +161,7 @@ public final class ModBlock implements GameBlock {
         }
         BlockState below = level.getBlockState(pos.below());
         if (MinecraftCompat.meltsIceAbove(below) || below.liquid()) {
-            level.setBlockAndUpdate(pos, IceBlock.meltsInto());
+            level.setBlockAndUpdate(pos, MinecraftCompat.meltedIce(ice));
         }
     }
 
@@ -290,12 +290,9 @@ public final class ModBlock implements GameBlock {
         return new Box(x() + b.minX, y() + b.minY, z() + b.minZ, x() + b.maxX, y() + b.maxY, z() + b.maxZ);
     }
 
-    // getSoundType() is deprecated only on NeoForge, in favor of its own version, which Fabric doesn't have;
-    // this code is the same for both
-    @SuppressWarnings("deprecation")
     @Override
     public SoundGroup soundGroup() {
-        return ModRegistry.of(state().getSoundType());
+        return MinecraftCompat.sounds(state(), level());
     }
 
     @Override

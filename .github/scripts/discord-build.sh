@@ -39,7 +39,11 @@ fi
 
 version=$(sed -n 's/^version=//p' gradle.properties)
 paper=$(bash "$(dirname "$0")/paper-versions.sh")
-mods=$(sed -n 's/^minecraftVersions=//p' gradle.properties | sed 's/ //g; s/,/, /g')
+# the Minecraft versions the mods are built for, by loader
+mods=""
+while IFS=$'\t' read -r loaders versions; do
+    mods+="  ·  **$loaders** $versions"
+done < <(bash "$(dirname "$0")/mod-versions.sh")
 
 if [[ "$status" == "success" ]]; then
     title="✅ New build on $branch"
@@ -90,7 +94,7 @@ card() {
               { type: 14, divider: true, spacing: 1 },
               { type: 10, content: (
                   "**Commit** [`\($short)`](\($commit_url))  ·  **Last release** v\($version)  ·  **Paper** \($paper)"
-                  + (if $mods != "" then "  ·  **Fabric and NeoForge** \($mods)" else "" end)
+                  + $mods
               ) }
             ]
             + (if $file != "" then [{ type: 13, file: { url: "attachment://\($file)" } }] else [] end)

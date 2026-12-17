@@ -47,7 +47,7 @@ public abstract class LivingEntityMixin {
 
     /**
      * A chorus fruit or an enderman's teleport. Minecraft 26.2 does it in randomTeleport(x, y, z, particles),
-     * 26.3 in the overload that takes what to avoid (the other 26.3 overload calls this one).
+     * 26.3 and 26.4 in the overload that takes what to avoid (their other overload calls this one).
      */
     @Inject(method = {"randomTeleport(DDDZ)Z", "randomTeleport(DDDZLjava/util/function/Predicate;)Z"}, at = @At("RETURN"))
     private void manhuntstar$randomTeleport(CallbackInfoReturnable<Boolean> cir) {

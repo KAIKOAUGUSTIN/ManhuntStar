@@ -34,7 +34,7 @@ public final class ManhuntStarFabric implements ModInitializer {
         String loader = fabric.getModContainer("fabricloader").map(ModContainer::getMetadata).map(m -> "Fabric " + m.getVersion().getFriendlyString())
                 .orElse("Fabric");
         ModPlatform platform = new ModPlatform(logger, fabric.getConfigDir().resolve("manhuntstar").toFile(), version, loader);
-        if (fabric.isModLoaded(PERMISSIONS_API)) {
+        if (!FabricPermissions.install() && fabric.isModLoaded(PERMISSIONS_API)) {
             usePermissionsApi(logger);
         }
 
@@ -55,7 +55,8 @@ public final class ManhuntStarFabric implements ModInitializer {
     }
 
     /**
-     * Permissions through fabric-permissions-api when a server has it, with operators as the fallback.
+     * Permissions through fabric-permissions-api when a server has it, with operators as the fallback, up to
+     * Minecraft 26.3 (from 26.4 on, Fabric API's own permission API: {@link FabricPermissions}).
      * It is looked up at run time, so the mod doesn't need it.
      */
     private static void usePermissionsApi(Logger logger) {

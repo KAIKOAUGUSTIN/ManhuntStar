@@ -29,18 +29,26 @@ rootProject.name = "ManhuntStar"
 // paper: the Paper plugin, built on top of core (one jar for every supported Minecraft version).
 include("core", "paper")
 
-// The mods are built once per Minecraft version (minecraftVersions in gradle.properties), each in its own
-// project: :mod-common:26.3, :fabric:26.3, :neoforge:26.3 and so on. A module's build.gradle.kts is the
-// build of each of its versions (the module itself builds nothing), and the module's sources are shared by
-// all of them; what changed between Minecraft versions goes in <module>/versions/<version>/src/.
+// The mods are built once per Minecraft version (minecraftVersions in gradle.properties; the NeoForge mod
+// only for neoforgeMinecraftVersions), each in its own project: :mod-common:26.3, :fabric:26.3,
+// :neoforge:26.3 and so on. A module's build.gradle.kts is the build of each of its versions (the module
+// itself builds nothing), and the module's sources are shared by all of them; what changed between
+// Minecraft versions goes in <module>/versions/<version>/src/.
 // mod-common: the mods' code that only uses Minecraft itself (the same for Fabric and NeoForge).
 // fabric: the Fabric mod (mod-common's code compiled with Fabric's Minecraft, plus core).
-// neoforge: the NeoForge mod (the same with NeoForge).
-val minecraftVersions = providers.gradleProperty("minecraftVersions").get().split(",").map { it.trim() }
-for (module in listOf("mod-common", "fabric", "neoforge")) {
+// neoforge: the NeoForge mod (the same with NeoForge), only for the versions in neoforgeMinecraftVersions.
+fun versions(property: String) = providers.gradleProperty(property).get().split(",").map { it.trim() }
+val minecraftVersions = versions("minecraftVersions")
+val neoforgeMinecraftVersions = versions("neoforgeMinecraftVersions")
+// the NeoForge mod takes its Minecraft code from mod-common's project of the same version
+require(minecraftVersions.containsAll(neoforgeMinecraftVersions)) {
+    "neoforgeMinecraftVersions ($neoforgeMinecraftVersions) has versions that minecraftVersions ($minecraftVersions) doesn't"
+}
+val moduleVersions = mapOf("mod-common" to minecraftVersions, "fabric" to minecraftVersions, "neoforge" to neoforgeMinecraftVersions)
+for ((module, moduleMinecraftVersions) in moduleVersions) {
     include(module)
     project(":$module").buildFileName = "versions.gradle.kts"
-    for (minecraft in minecraftVersions) {
+    for (minecraft in moduleMinecraftVersions) {
         include("$module:$minecraft")
         project(":$module:$minecraft").apply {
             // where that version's build goes (and its own sources, if any)
