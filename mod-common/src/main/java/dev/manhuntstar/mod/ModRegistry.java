@@ -8,7 +8,6 @@ import dev.manhuntstar.platform.EquipSlot;
 import dev.manhuntstar.platform.GameSound;
 import dev.manhuntstar.platform.Particle;
 import dev.manhuntstar.platform.SoundCategory;
-import dev.manhuntstar.platform.SoundGroup;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.Holder;
@@ -28,10 +27,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.level.block.SoundType;
 
 /** Core's sounds, effects, enchantments, attributes, slots, damage types and particles as Minecraft's. */
 public final class ModRegistry {
+
+    /** A sound a block's sound set doesn't have (since 26.4): playing it plays nothing. */
+    static final GameSound NO_SOUND = GameSound.of("manhuntstar:no_sound");
 
     private static final Map<Enchant, Holder<Enchantment>> ENCHANTMENTS = new EnumMap<>(Enchant.class);
     private static final Map<DamageKind, Holder<DamageType>> DAMAGE = new EnumMap<>(DamageKind.class);
@@ -162,10 +163,6 @@ public final class ModRegistry {
 
     public static SoundSource category(SoundCategory c) {
         return SoundSource.valueOf(c.name());
-    }
-
-    public static SoundGroup of(SoundType t) {
-        return new SoundGroup(of(t.getBreakSound()), of(t.getHitSound()), of(t.getPlaceSound()), t.getVolume(), t.getPitch());
     }
 
     public static SimpleParticleType particle(Particle p) {

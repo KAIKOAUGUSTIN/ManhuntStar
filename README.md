@@ -42,13 +42,13 @@ You need Paper 26.2 or 26.3 and Java 25. No other plugins are needed.
 
 **Fabric or NeoForge** (mod):
 
-1. Download the file for your loader and Minecraft version, for example `ManhuntStar-fabric-<version>+26.3.jar` or `ManhuntStar-neoforge-<version>+26.2.jar`, from the [latest release](https://github.com/KAIKOAUGUSTIN/ManhuntStar/releases/latest), Modrinth or CurseForge.
+1. Download the file for your loader and Minecraft version, for example `ManhuntStar-fabric-<version>+26.4.jar` or `ManhuntStar-neoforge-<version>+26.2.jar`, from the [latest release](https://github.com/KAIKOAUGUSTIN/ManhuntStar/releases/latest), Modrinth or CurseForge.
 2. Put it in the `mods/` folder:
    - **On a server:** the server's `mods/` folder, then start the server. Players join with a vanilla client.
    - **For singleplayer or LAN:** your game's `mods/` folder, then open a world. Friends joining your LAN world don't need it.
 3. On Fabric, you also need [Fabric API](https://modrinth.com/mod/fabric-api) in the same `mods/` folder.
 
-You need Minecraft 26.2 or 26.3 and Java 25.
+You need Minecraft 26.2, 26.3 or 26.4 (on NeoForge, 26.2 or 26.3 for now) and Java 25.
 
 The mods do everything the plugin does. Their files (settings, languages, skins and saved bots) are in `config/manhuntstar/` instead of `plugins/ManhuntStar/`. Only operators can use `/manhunt`, unless you give the `manhuntstar.admin` permission to other players with a permissions mod such as LuckPerms.
 

@@ -17,12 +17,12 @@ public abstract class LivingEntityMixin {
 
     /**
      * The damage an entity is about to take, once the game decided it can be hurt (Bukkit's damage event):
-     * core may change it or cancel the hit.
+     * core may change it or cancel the hit. On NeoForge its damage event does it instead (ModHooks.useLoaderDamageEvent).
      */
     @Inject(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getUseItem()Lnet/minecraft/world/item/ItemStack;", ordinal = 0), cancellable = true)
     private void manhuntstar$hurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir,
             @Local(argsOnly = true, ordinal = 0) LocalFloatRef damage) {
-        float d = ModHooks.hurt((LivingEntity) (Object) this, source, damage.get());
+        float d = ModHooks.hurtFromMixin((LivingEntity) (Object) this, source, damage.get());
         if (d < 0) {
             cir.setReturnValue(false);
         } else {
@@ -47,7 +47,7 @@ public abstract class LivingEntityMixin {
 
     /**
      * A chorus fruit or an enderman's teleport. Minecraft 26.2 does it in randomTeleport(x, y, z, particles),
-     * 26.3 in the overload that takes what to avoid (the other 26.3 overload calls this one).
+     * 26.3 and 26.4 in the overload that takes what to avoid (their other overload calls this one).
      */
     @Inject(method = {"randomTeleport(DDDZ)Z", "randomTeleport(DDDZLjava/util/function/Predicate;)Z"}, at = @At("RETURN"))
     private void manhuntstar$randomTeleport(CallbackInfoReturnable<Boolean> cir) {
