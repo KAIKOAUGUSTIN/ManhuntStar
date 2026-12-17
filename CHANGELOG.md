@@ -2,6 +2,28 @@
 
 Generated automatically on every merge into main.
 
+## 2.2.2 - 2026-12-17
+
+### New
+
+- The Fabric mod for Minecraft 26.4 (also runs on 26.4.1) (9b5e6e6)
+
+### Fixed
+
+- On NeoForge, a hit Manhunt* cancels (a bot's shield, invincible bots, the countdown in the ring, the end of the match) no longer leaves memory behind (6abc5cf)
+
+### Updated
+
+- Gradle 9.9.3 to 9.9.4 (56b46fb)
+- paper-api 26.3.build.273 to 26.3.build.277 (17dd9fa)
+- FastStats 0.33.0 to 0.33.1 (299292d)
+- Loom 1.19.7 to 1.20.2 (a64d02d)
+- ModDevGradle 2.0.150 to 2.0.151 (8099d5f)
+
+**Paper:** 26.2-26.3 · **Fabric:** 26.2, 26.3, 26.4 · **NeoForge:** 26.2, 26.3 · **Java:** 25
+
+**Full changelog since 2.2.1:** https://github.com/KAIKOAUGUSTIN/ManhuntStar/compare/v2.2.1...v2.2.2
+
 ## 2.2.1 - 2026-12-09
 
 ### Fixed
