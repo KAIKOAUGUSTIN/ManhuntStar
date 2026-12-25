@@ -7,8 +7,8 @@
 **ManHunt** hunter bots for Paper servers, and for Fabric and NeoForge on servers and on your own client (singleplayer and LAN).
 
 <p align="center">
-  <a href="https://hangar.papermc.io/KAIKOAUGUSTIN/ManhuntStar"><img src="https://img.shields.io/badge/Hangar-Download-3371ED?style=for-the-badge" alt="Download on Hangar"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/manhuntstar"><img src="https://img.shields.io/badge/CurseForge-Download-F16436?style=for-the-badge&logo=curseforge&logoColor=white" alt="Download on CurseForge"></a>
+  <a href="https://hangar.papermc.io/KAIKOAUGUSTIN/ManhuntStar"><img src="https://img.shields.io/badge/Hangar-Download-3371ED?style=for-the-badge" alt="Download on Hangar"></a>
   <a href="https://discord.gg/X6P447F7vx"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord server"></a>
 </p>
 
